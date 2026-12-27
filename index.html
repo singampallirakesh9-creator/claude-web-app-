@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f7f5">
+  <title>AI Chat</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark">✳</span><span>AI Workspace</span></div>
+      <button id="newChat" class="new-chat">＋ New chat</button>
+      <div class="side-label">RECENT</div>
+      <div class="recent-item">New conversation</div>
+      <div class="sidebar-bottom">
+        <div class="avatar">A</div>
+        <div><strong>Personal workspace</strong><small>Anthropic API</small></div>
+      </div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <button id="mobileMenu" class="mobile-menu" aria-label="Menu">☰</button>
+        <div class="model-name">AI Assistant <span class="chevron">⌄</span></div>
+        <div class="status" id="status">Checking connection…</div>
+      </header>
+      <section id="welcome" class="welcome">
+        <div class="welcome-symbol">✳</div>
+        <h1>What can I help you with?</h1>
+        <p>Ask a question, explore an idea, or get help with a task.</p>
+        <div class="suggestions">
+          <button class="suggestion" data-prompt="Explain a difficult topic in simple words."><b>✧ Learn something</b><span>Explain a topic simply</span></button>
+          <button class="suggestion" data-prompt="Help me write a clear and engaging message."><b>✎ Write something</b><span>Draft or improve writing</span></button>
+          <button class="suggestion" data-prompt="Help me plan a project step by step."><b>⌘ Plan a project</b><span>Turn an idea into steps</span></button>
+        </div>
+      </section>
+      <section id="conversation" class="conversation" aria-live="polite"></section>
+      <form id="chatForm" class="composer-wrap">
+        <div class="composer">
+          <textarea id="prompt" rows="1" placeholder="Message AI Assistant…" required></textarea>
+          <div class="composer-footer">
+            <span class="hint">AI can make mistakes. Verify important information.</span>
+            <button id="send" type="submit" aria-label="Send">↑</button>
+          </div>
+        </div>
+      </form>
+      <div class="mobile-note">Your API key stays on the server.</div>
+    </main>
+  </div>
+  <script src="/app.js"></script>
+</body>
+</html>
