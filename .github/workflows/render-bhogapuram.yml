@@ -1,0 +1,52 @@
+name: Render Bhogapuram Airport 3D Explainer
+
+on:
+  workflow_dispatch:
+    inputs:
+      quality:
+        description: Render quality
+        required: true
+        type: choice
+        options:
+          - Preview 720x1280
+          - Full 1080x1920
+        default: Preview 720x1280
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+
+      - name: Install Blender, FFmpeg and Telugu fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender ffmpeg fonts-noto-core fonts-noto-extra
+          blender --version
+          ffmpeg -version | head -n 1
+          mkdir -p /workspace
+
+      - name: Configure output resolution
+        if: inputs.quality == 'Full 1080x1920'
+        run: |
+          sed -i 's/resolution_x=720; scene.render.resolution_y=1280/resolution_x=1080; scene.render.resolution_y=1920/' render/blender/bhogapuram_airport.py
+
+      - name: Render 3D airport video
+        run: |
+          blender -b --python render/blender/bhogapuram_airport.py
+          test -s /workspace/Bhogapuram_Airport_Explainer.mp4
+
+      - name: Upload finished MP4 and Blender project
+        uses: actions/upload-artifact@v4
+        with:
+          name: Bhogapuram-Airport-3D-Explainer
+          path: |
+            /workspace/Bhogapuram_Airport_Explainer.mp4
+            /workspace/Bhogapuram_Airport.blend
+          if-no-files-found: error
+          retention-days: 14
