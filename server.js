@@ -160,11 +160,39 @@ app.post("/api/3d-plan", async (req, res) => {
     const data = await upstream.json().catch(() => ({}));
     if (!upstream.ok) return res.status(upstream.status).json({ error: data?.error?.message || data?.message || `FreeLLMAPI returned ${upstream.status}` });
     const raw = (data.content || []).filter(item => item.type === "text").map(item => item.text).join("\n").trim();
-    const cleaned = raw.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+    const cleaned = raw.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim();
     let plan;
-    try { plan = JSON.parse(cleaned); }
-    catch { return res.status(502).json({ error: "AI returned an invalid scene plan. Please try again.", raw: raw.slice(0, 1200) }); }
-    if (!Array.isArray(plan.scenes) || !plan.scenes.length) return res.status(502).json({ error: "AI scene plan was incomplete." });
+    const candidates = [cleaned];
+    const firstBrace = cleaned.indexOf("{");
+    const lastBrace = cleaned.lastIndexOf("}");
+    if (firstBrace >= 0 && lastBrace > firstBrace) candidates.push(cleaned.slice(firstBrace, lastBrace + 1));
+    for (const candidate of candidates) {
+      try { plan = JSON.parse(candidate); break; } catch {}
+    }
+    if (!plan || !Array.isArray(plan.scenes) || !plan.scenes.length) {
+      // Ask the model to repair its own output into strict JSON once.
+      const repair = await fetch(`${BASE_URL}/v1/messages`, {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-api-key": API_KEY, "anthropic-version": "2023-06-01" },
+        body: JSON.stringify({
+          model: MODEL,
+          max_tokens: 3000,
+          messages: [{ role: "user", content:
+            `Convert the following response into ONLY valid JSON matching this schema: {"title":"...","topicType":"city|airport|science|nature|history|crime|architecture|other","visualStyle":"...","scenes":[{"name":"...","durationSeconds":5,"environment":"...","objects":["..."],"characters":["..."],"action":"...","camera":"...","onScreenText":"..."}],"voiceover":"...","aspectRatio":"9:16"}. Include 5 scenes if details are missing. Preserve the actual topic. No markdown fences. RESPONSE TO REPAIR:\n${raw.slice(0, 9000)}`
+          }]
+        })
+      });
+      const repairedData = await repair.json().catch(() => ({}));
+      const repairedRaw = (repairedData.content || []).filter(item => item.type === "text").map(item => item.text).join("\n").trim();
+      const repairedClean = repairedRaw.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim();
+      const a = repairedClean.indexOf("{"), b = repairedClean.lastIndexOf("}");
+      for (const candidate of [repairedClean, a >= 0 && b > a ? repairedClean.slice(a, b + 1) : ""]) {
+        try { plan = JSON.parse(candidate); break; } catch {}
+      }
+    }
+    if (!plan || !Array.isArray(plan.scenes) || !plan.scenes.length) {
+      return res.status(502).json({ error: "AI could not format the scene plan. Please send the request once more." });
+    }
     res.json({ plan, model: data.model || MODEL });
   } catch (error) {
     res.status(500).json({ error: error.message || "Could not create a 3D scene plan." });
