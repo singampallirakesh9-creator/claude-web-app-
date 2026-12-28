@@ -1,6 +1,8 @@
 import express from "express";
 import multer from "multer";
 import pdf from "pdf-parse";
+import mammoth from "mammoth";
+import xlsx from "xlsx";
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -10,7 +12,7 @@ const PORT = process.env.PORT || 3000;
 const API_KEY = process.env.FREELLMAPI_API_KEY || process.env.ANTHROPIC_API_KEY;
 const BASE_URL = (process.env.FREELLMAPI_BASE_URL || "https://freellmapi-5snx.onrender.com").replace(/[/]+$/, "");
 const MODEL = process.env.FREELLMAPI_MODEL || "haiku";
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 8 * 1024 * 1024 } });
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 12 * 1024 * 1024 } });
 
 app.use(express.json({ limit: "12mb" }));
 app.use(express.static("public"));
@@ -41,6 +43,9 @@ app.post("/api/chat", async (req, res) => {
       role: m.role === "assistant" ? "assistant" : "user",
       content: String(m.content ?? "").slice(0, 12000)
     }));
+
+    const memory = String(req.body?.memory || "").trim().slice(0, 5000);
+    if (memory && safeMessages.length) safeMessages[safeMessages.length - 1].content = "Saved workspace context (use only when relevant):\n" + memory + "\n\nCurrent request:\n" + safeMessages[safeMessages.length - 1].content;
 
     const upstream = await fetch(`${BASE_URL}/v1/messages`, {
       method: "POST",
@@ -85,10 +90,16 @@ app.post("/api/analyze-file", upload.single("file"), async (req, res) => {
     if (ext === "pdf" || req.file.mimetype === "application/pdf") {
       const parsed = await pdf(req.file.buffer);
       extracted = parsed.text || "";
-    } else if (["txt", "md", "csv"].includes(ext) || req.file.mimetype.startsWith("text/")) {
+    } else if (["txt", "md", "csv", "json", "xml", "html"].includes(ext) || req.file.mimetype.startsWith("text/")) {
       extracted = req.file.buffer.toString("utf8");
+    } else if (ext === "docx" || req.file.mimetype.includes("wordprocessingml")) {
+      const result = await mammoth.extractRawText({ buffer: req.file.buffer });
+      extracted = result.value || "";
+    } else if (["xlsx", "xls"].includes(ext) || req.file.mimetype.includes("spreadsheet")) {
+      const workbook = xlsx.read(req.file.buffer, { type: "buffer" });
+      extracted = workbook.SheetNames.map(sheet => "# " + sheet + "\n" + xlsx.utils.sheet_to_csv(workbook.Sheets[sheet])).join("\n\n");
     } else {
-      return res.status(415).json({ error: "Supported files: PDF, TXT, MD, CSV." });
+      return res.status(415).json({ error: "Supported files: PDF, DOCX, XLSX, XLS, TXT, MD, CSV, JSON, HTML." });
     }
     extracted = extracted.trim().slice(0, 50000);
     if (!extracted) return res.status(422).json({ error: "No readable text found. Scanned/image-only PDFs are not supported yet." });
