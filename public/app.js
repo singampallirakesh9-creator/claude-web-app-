@@ -10,6 +10,61 @@ const welcome = document.querySelector("#welcome");
 const statusEl = document.querySelector("#status");
 let messages = [];
 let busy = false;
+const PROJECTS_KEY = "ai-workspace-projects-v1";
+let projects = [];
+let activeProjectId = null;
+function loadProjects() {
+  try { projects = JSON.parse(localStorage.getItem(PROJECTS_KEY) || "[]"); } catch { projects = []; }
+  if (!Array.isArray(projects)) projects = [];
+  if (!projects.length) projects = [{ id: "default", name: "My first project", messages: [] }];
+  activeProjectId = projects[0].id;
+  messages = [...(projects[0].messages || [])];
+  saveProjects();
+  renderProjects();
+  renderMessages();
+}
+function saveProjects() {
+  const active = projects.find(p => p.id === activeProjectId);
+  if (active) active.messages = messages;
+  try { localStorage.setItem(PROJECTS_KEY, JSON.stringify(projects)); } catch {}
+}
+function renderProjects() {
+  const list = document.querySelector("#projectList");
+  list.replaceChildren();
+  projects.forEach(project => {
+    const button = document.createElement("button");
+    button.className = "project-item" + (project.id === activeProjectId ? " active" : "");
+    button.textContent = "▰  " + project.name;
+    button.title = project.name;
+    button.addEventListener("click", () => switchProject(project.id));
+    list.append(button);
+  });
+}
+function renderMessages() {
+  conversation.replaceChildren();
+  welcome.style.display = messages.length ? "none" : "";
+  messages.forEach(message => addMessage(message.role, message.content));
+}
+function switchProject(id) {
+  saveProjects();
+  activeProjectId = id;
+  const project = projects.find(p => p.id === id);
+  messages = [...(project?.messages || [])];
+  renderProjects();
+  renderMessages();
+}
+function createProject() {
+  const name = window.prompt("Project name:");
+  if (!name || !name.trim()) return;
+  saveProjects();
+  const project = { id: "p-" + Date.now(), name: name.trim().slice(0, 48), messages: [] };
+  projects.unshift(project);
+  activeProjectId = project.id;
+  messages = [];
+  renderProjects();
+  renderMessages();
+  input.focus();
+}
 
 async function checkHealth() {
   try {
@@ -42,6 +97,7 @@ async function submitMessage(text) {
   if (!text.trim() || busy) return;
   if (selectedUpload) { await analyzeSelectedFile(text.trim()); return; }
   messages.push({ role: "user", content: text.trim() });
+  saveProjects();
   addMessage("user", text.trim());
   input.value = "";
   input.style.height = "auto";
@@ -59,10 +115,12 @@ async function submitMessage(text) {
     const answer = data.answer || "(No text response)";
     answerNode.textContent = answer;
     messages.push({ role: "assistant", content: answer });
+    saveProjects();
     statusEl.textContent = `Connected · ${data.model || "AI"}`;
   } catch (err) {
     answerNode.textContent = `Error: ${err.message}`;
     messages.pop();
+    saveProjects();
   } finally {
     busy = false;
     send.disabled = false;
@@ -86,6 +144,8 @@ async function analyzeSelectedFile(question) {
   }
   const file = selectedUpload;
   const ask = question || "Summarize this document and list its key points.";
+  messages.push({ role: "user", content: `📎 ${file.name}\n${ask}` });
+  saveProjects();
   addMessage("user", `📎 ${file.name}\n${ask}`);
   selectedUpload = null;
   fileInput.value = "";
@@ -102,6 +162,8 @@ async function analyzeSelectedFile(question) {
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "File analysis failed");
     answerNode.textContent = data.answer || "(No text response)";
+    messages.push({ role: "assistant", content: answerNode.textContent });
+    saveProjects();
     statusEl.textContent = `Connected · ${data.model || "AI"}`;
   } catch (err) {
     answerNode.textContent = `Error: ${err.message}`;
@@ -126,10 +188,13 @@ document.querySelectorAll(".suggestion").forEach((button) => {
 });
 document.querySelector("#newChat").addEventListener("click", () => {
   messages = [];
+  saveProjects();
   conversation.replaceChildren();
   welcome.style.display = "";
   input.focus();
 });
+document.querySelector("#newProject").addEventListener("click", createProject);
+loadProjects();
 document.querySelector("#mobileMenu").addEventListener("click", () => {
   document.querySelector(".sidebar").classList.toggle("mobile-open");
 });
