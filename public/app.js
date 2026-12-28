@@ -195,6 +195,26 @@ document.querySelector("#newChat").addEventListener("click", () => {
 });
 document.querySelector("#newProject").addEventListener("click", createProject);
 loadProjects();
-document.querySelector("#mobileMenu").addEventListener("click", () => {
-  document.querySelector(".sidebar").classList.toggle("mobile-open");
+const mobileMenu = document.querySelector("#mobileMenu");
+const sidebar = document.querySelector(".sidebar");
+mobileMenu.type = "button";
+mobileMenu.setAttribute("aria-expanded", "false");
+mobileMenu.addEventListener("click", (event) => {
+  event.preventDefault();
+  event.stopPropagation();
+  const isOpen = sidebar.classList.toggle("mobile-open");
+  mobileMenu.setAttribute("aria-expanded", String(isOpen));
+});
+document.addEventListener("click", (event) => {
+  if (window.innerWidth <= 700 && sidebar.classList.contains("mobile-open") &&
+      !sidebar.contains(event.target) && !mobileMenu.contains(event.target)) {
+    sidebar.classList.remove("mobile-open");
+    mobileMenu.setAttribute("aria-expanded", "false");
+  }
+});
+sidebar.addEventListener("click", (event) => {
+  if (window.innerWidth <= 700 && event.target.closest(".project-item, #newChat, #newProject")) {
+    sidebar.classList.remove("mobile-open");
+    mobileMenu.setAttribute("aria-expanded", "false");
+  }
 });
