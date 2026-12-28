@@ -214,7 +214,7 @@ async function submitMessage(text) {
     const response = await fetch(create3D ? "/api/3d-plan" : "/api/chat", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify(create3D ? { topic: text.trim() } : { messages, memory: localStorage.getItem("ws-memory") || "" })
+      body: JSON.stringify(create3D ? { topic: text.trim() } : { messages, memory: [localStorage.getItem("ws-memory") || "", "User preferences: " + JSON.stringify({language:localStorage.getItem("ws-setting-language")||"auto",responseLength:localStorage.getItem("ws-setting-length")||"balanced",customInstructions:localStorage.getItem("ws-setting-instructions")||""})].join("\n") })
     });
     const responseText = await response.text();
     let data;
