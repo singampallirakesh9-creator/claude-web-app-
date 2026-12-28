@@ -13,6 +13,8 @@
       <div class="brand"><span class="brand-mark">✳</span><span>AI Workspace</span></div>
       <button id="newChat" class="new-chat">＋ New chat</button>
       <button id="newProject" class="new-project">＋ New project</button>
+      <div class="side-label">CHAT HISTORY</div>
+      <div id="chatHistoryList" class="chat-history-list sidebar-history-list"></div>
       <div class="side-label">YOUR PROJECTS</div>
       <div id="projectList" class="project-list"></div>
       <div class="sidebar-bottom">
@@ -24,12 +26,7 @@
       <header class="topbar">
         <button id="mobileMenu" class="mobile-menu" aria-label="Menu">☰</button>
         <div class="model-name">AI Assistant <span class="chevron">⌄</span></div>
-        <button id="historyMenu" class="history-menu" type="button" aria-label="Chat history"><span class="history-dots">⋯</span><span class="history-label">History</span></button>
         <div class="status" id="status">Checking connection…</div>
-        <section id="chatHistoryPanel" class="chat-history-panel" hidden>
-          <div class="history-heading">Recent chats</div>
-          <div id="chatHistoryList" class="chat-history-list"></div>
-        </section>
       </header>
       <section id="welcome" class="welcome">
         <div class="welcome-symbol">✳</div>
