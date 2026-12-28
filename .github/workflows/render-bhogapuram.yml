@@ -31,10 +31,13 @@ jobs:
           ffmpeg -version | head -n 1
           mkdir -p /workspace
 
-      - name: Configure output resolution
-        if: inputs.quality == 'Full 1080x1920'
+      - name: Select render quality
         run: |
-          sed -i 's/resolution_x=720; scene.render.resolution_y=1280/resolution_x=1080; scene.render.resolution_y=1920/' render/blender/bhogapuram_airport.py
+          if [ "${{ inputs.quality }}" = "Full 1080x1920" ]; then
+            echo "RENDER_QUALITY=full" >> "$GITHUB_ENV"
+          else
+            echo "RENDER_QUALITY=preview" >> "$GITHUB_ENV"
+          fi
 
       - name: Render 3D airport video
         run: |
