@@ -241,7 +241,7 @@ document.querySelector("#choosePhoto").addEventListener("click", () => { attachM
 document.querySelector("#chooseVideo").addEventListener("click", () => { attachMenu.hidden = true; videoInput.click(); });
 document.querySelector("#chooseFile").addEventListener("click", () => { attachMenu.hidden = true; fileInput.click(); });
 function setSelectedUpload(file) {
-  selectedUpload = fileInput.files?.[0] || null;
+  selectedUpload = file || null;
   selectedFile.hidden = !selectedUpload;
   selectedFile.textContent = selectedUpload ? `📎 ${selectedUpload.name} · ${(selectedUpload.size / 1024 / 1024).toFixed(2)} MB  ×` : "";
   selectedFile.onclick = () => { selectedUpload = null; fileInput.value = ""; photoInput.value = ""; videoInput.value = ""; selectedFile.hidden = true; };
