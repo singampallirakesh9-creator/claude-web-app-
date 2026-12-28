@@ -45,3 +45,32 @@
 
 .history-rename{flex:0 0 30px;width:30px;height:34px;border:0;border-radius:7px;background:transparent;color:#77736c;font-size:17px;cursor:pointer;touch-action:manipulation}
 .history-rename:hover{background:#e8e5de;color:#292825}
+
+
+.attach-menu {
+  position: absolute;
+  bottom: 76px;
+  left: 18px;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 170px;
+  padding: 8px;
+  border: 1px solid var(--border, #ddd);
+  border-radius: 12px;
+  background: var(--panel, #fff);
+  box-shadow: 0 8px 28px rgba(0,0,0,.16);
+}
+.attach-menu[hidden] { display: none !important; }
+.attach-menu button {
+  border: 0;
+  border-radius: 8px;
+  padding: 11px 12px;
+  text-align: left;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.attach-menu button:active, .attach-menu button:hover { background: rgba(127,127,127,.13); }
+.composer { position: relative; }
