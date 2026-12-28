@@ -81,6 +81,21 @@ function renderHistory() {
       renderMessages();
 
     });
+    const rename = document.createElement("button");
+    rename.type = "button";
+    rename.className = "history-rename";
+    rename.textContent = "✎";
+    rename.title = "Rename chat";
+    rename.setAttribute("aria-label", "Rename " + (chat.title || "chat"));
+    rename.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      const nextTitle = window.prompt("Enter a new chat name:", chat.title || "New chat");
+      if (nextTitle === null || !nextTitle.trim()) return;
+      chat.title = nextTitle.trim().slice(0, 42);
+      saveProjects();
+      renderHistory();
+    });
     const remove = document.createElement("button");
     remove.type = "button";
     remove.className = "history-delete";
@@ -104,7 +119,7 @@ function renderHistory() {
       saveProjects();
       renderHistory();
     });
-    row.append(button, remove);
+    row.append(button, rename, remove);
     list.append(row);
   });
 }
