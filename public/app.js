@@ -248,10 +248,14 @@ document.querySelectorAll(".suggestion").forEach((button) => {
   button.addEventListener("click", () => submitMessage(button.dataset.prompt));
 });
 document.querySelector("#newChat").addEventListener("click", createNewChat);
-document.querySelector("#historyMenu").addEventListener("click", () => {
+document.querySelector("#historyMenu").addEventListener("click", (event) => {
+  event.preventDefault();
+  event.stopPropagation();
   const panel = document.querySelector("#chatHistoryPanel");
-  panel.hidden = !panel.hidden;
-  if (!panel.hidden) renderHistory();
+  const opening = panel.hidden || getComputedStyle(panel).display === "none";
+  panel.hidden = !opening;
+  panel.style.display = opening ? "block" : "none";
+  if (opening) renderHistory();
 });
 document.addEventListener("click", (event) => {
   const panel = document.querySelector("#chatHistoryPanel");
