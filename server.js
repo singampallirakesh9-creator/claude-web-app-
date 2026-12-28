@@ -153,7 +153,12 @@ app.post("/api/3d-plan", async (req, res) => {
         model: MODEL,
         max_tokens: 2400,
         messages: [{ role: "user", content:
-          `Create a practical 3D explainer production plan for this request: ${topic}\n\nReturn ONLY valid JSON with this schema: {"title":"...","topicType":"city|airport|science|nature|history|crime|architecture|other","visualStyle":"...","scenes":[{"name":"...","durationSeconds":5,"environment":"...","objects":["..."],"characters":["..."],"action":"...","camera":"...","onScreenText":"..."}],"voiceover":"...","aspectRatio":"9:16"}. Make 5 to 8 distinct scenes. Match every environment, object and action to the user's actual topic; never default to a city or metro unless requested. Keep it feasible for a browser-based 3D prototype. If Telugu is requested, write voiceover and on-screen text in Telugu.`
+          `You are a 3D explainer scene designer. Build a real scene plan for this exact user request: ${topic}.
+
+Return ONLY one valid JSON object. Required keys: title (string), topicType (one category string), visualStyle (string), scenes (array), voiceover (string), aspectRatio ("9:16").
+Include 5 concrete scenes. Every scene must contain: name (specific title), durationSeconds (number), environment (specific place), objects (array of actual 3D objects), characters (array), action (visible movement/action), camera (shot/movement), onScreenText (short caption).
+Do NOT print a schema, instructions, placeholder values, ellipses, or the words "topicType|". Fill every field with real content.
+Make the scenes visually distinct and directly relevant to the requested topic. For an airport request, show terminal exterior/interior, check-in and passengers, aircraft taxiing, runway takeoff, and aerial airport view. Do not substitute a city/metro. Keep assets feasible for a browser-based 3D prototype. If Telugu is requested, write voiceover and onScreenText in Telugu.`
         }]
       })
     });
