@@ -36,3 +36,9 @@
 .history-dots{font-size:25px;line-height:1}
 .history-label{font-size:13px}
 @media(max-width:700px){.history-menu{min-width:82px!important;gap:3px!important;padding:0 7px!important}}
+
+/* Chat history lives in the left sidebar */
+.sidebar-history-list{display:flex;flex-direction:column;gap:4px;max-height:32vh;overflow-y:auto;margin:0 0 8px}
+.sidebar-history-list .history-row{display:flex;align-items:center;gap:4px}
+.sidebar-history-list .history-item{flex:1;min-width:0;text-align:left}
+@media(max-width:700px){.sidebar-history-list{max-height:27vh}}
