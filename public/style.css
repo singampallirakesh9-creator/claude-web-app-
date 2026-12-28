@@ -2,3 +2,9 @@
 
 .composer-actions{display:flex;align-items:center;gap:9px}.attach{width:32px;height:32px;border:1px solid #e2dfd8;border-radius:9px;background:#faf9f6;color:#514d45;font-size:22px;line-height:1}.selected-file{font-size:12px;color:#625d55;background:#f2eee8;border-radius:8px;padding:7px 10px;margin:0 0 8px;display:inline-block;max-width:100%;overflow-wrap:anywhere}.selected-file[hidden]{display:none}
 .new-project{margin-top:9px;border:1px solid #d9d7d0;background:transparent;border-radius:9px;padding:10px;text-align:left;font-size:13px;color:#514d45;cursor:pointer}.project-list{display:flex;flex-direction:column;gap:4px;max-height:45vh;overflow:auto}.project-item{border:0;background:transparent;border-radius:8px;padding:10px;text-align:left;font-size:13px;color:#55524c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}.project-item.active{background:#e5e1d9;color:#292825;font-weight:600}.new-project:hover,.project-item:hover{background:#e9e6df}@media(max-width:700px){.sidebar.mobile-open{display:flex;position:fixed;z-index:20;inset:55px auto 0 0;box-shadow:8px 0 30px #0002}.project-list{max-height:35vh}}
+
+@media(max-width:700px){
+  .mobile-menu{position:relative;z-index:31;display:grid;place-items:center;width:42px;height:42px;min-width:42px;padding:0;border-radius:9px;cursor:pointer;touch-action:manipulation;color:#292825}
+  .mobile-menu:active{background:#e9e6df}
+  .sidebar.mobile-open{display:flex!important;position:fixed;z-index:30;left:0;top:55px;bottom:0;width:min(300px,85vw);height:calc(100dvh - 55px);overflow-y:auto;background:#f0efeb;box-shadow:8px 0 30px #0002}
+}
