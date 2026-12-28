@@ -42,3 +42,6 @@
 .sidebar-history-list .history-row{display:flex;align-items:center;gap:4px}
 .sidebar-history-list .history-item{flex:1;min-width:0;text-align:left}
 @media(max-width:700px){.sidebar-history-list{max-height:27vh}}
+
+.history-rename{flex:0 0 30px;width:30px;height:34px;border:0;border-radius:7px;background:transparent;color:#77736c;font-size:17px;cursor:pointer;touch-action:manipulation}
+.history-rename:hover{background:#e8e5de;color:#292825}
