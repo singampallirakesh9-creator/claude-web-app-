@@ -1,6 +1,10 @@
 const form = document.querySelector("#chatForm");
 const input = document.querySelector("#prompt");
 const send = document.querySelector("#send");
+const fileInput = document.querySelector("#fileInput");
+const attachFile = document.querySelector("#attachFile");
+const selectedFile = document.querySelector("#selectedFile");
+let selectedUpload = null;
 const conversation = document.querySelector("#conversation");
 const welcome = document.querySelector("#welcome");
 const statusEl = document.querySelector("#status");
@@ -36,6 +40,7 @@ function addMessage(role, content) {
 
 async function submitMessage(text) {
   if (!text.trim() || busy) return;
+  if (selectedUpload) { await analyzeSelectedFile(text.trim()); return; }
   messages.push({ role: "user", content: text.trim() });
   addMessage("user", text.trim());
   input.value = "";
@@ -58,6 +63,48 @@ async function submitMessage(text) {
   } catch (err) {
     answerNode.textContent = `Error: ${err.message}`;
     messages.pop();
+  } finally {
+    busy = false;
+    send.disabled = false;
+    input.focus();
+    conversation.scrollTop = conversation.scrollHeight;
+  }
+}
+
+
+attachFile.addEventListener("click", () => fileInput.click());
+fileInput.addEventListener("change", () => {
+  selectedUpload = fileInput.files?.[0] || null;
+  selectedFile.hidden = !selectedUpload;
+  selectedFile.textContent = selectedUpload ? `📎 ${selectedUpload.name} · ${(selectedUpload.size / 1024 / 1024).toFixed(2)} MB  ×` : "";
+  selectedFile.onclick = () => { selectedUpload = null; fileInput.value = ""; selectedFile.hidden = true; };
+});
+async function analyzeSelectedFile(question) {
+  if (selectedUpload.size > 8 * 1024 * 1024) {
+    addMessage("assistant", "File is too large. Maximum size is 8 MB.");
+    return;
+  }
+  const file = selectedUpload;
+  const ask = question || "Summarize this document and list its key points.";
+  addMessage("user", `📎 ${file.name}\n${ask}`);
+  selectedUpload = null;
+  fileInput.value = "";
+  selectedFile.hidden = true;
+  input.value = "";
+  busy = true;
+  send.disabled = true;
+  const answerNode = addMessage("assistant", "Reading and analyzing your file…");
+  try {
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("prompt", ask);
+    const response = await fetch("/api/analyze-file", { method: "POST", body: formData });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "File analysis failed");
+    answerNode.textContent = data.answer || "(No text response)";
+    statusEl.textContent = `Connected · ${data.model || "AI"}`;
+  } catch (err) {
+    answerNode.textContent = `Error: ${err.message}`;
   } finally {
     busy = false;
     send.disabled = false;
