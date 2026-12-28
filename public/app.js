@@ -79,8 +79,7 @@ function renderHistory() {
       messages = [...(chat.messages || [])];
       renderHistory();
       renderMessages();
-      document.querySelector("#chatHistoryPanel").hidden = true;
-      document.querySelector("#chatHistoryPanel").style.display = "none";
+
     });
     const remove = document.createElement("button");
     remove.type = "button";
@@ -276,19 +275,6 @@ document.querySelectorAll(".suggestion").forEach((button) => {
   button.addEventListener("click", () => submitMessage(button.dataset.prompt));
 });
 document.querySelector("#newChat").addEventListener("click", createNewChat);
-document.querySelector("#historyMenu").addEventListener("click", (event) => {
-  event.preventDefault();
-  event.stopPropagation();
-  const panel = document.querySelector("#chatHistoryPanel");
-  const opening = panel.hidden || getComputedStyle(panel).display === "none";
-  panel.hidden = !opening;
-  panel.style.display = opening ? "block" : "none";
-  if (opening) renderHistory();
-});
-document.addEventListener("click", (event) => {
-  const panel = document.querySelector("#chatHistoryPanel");
-  if (panel && !panel.hidden && !panel.contains(event.target) && !event.target.closest("#historyMenu")) panel.hidden = true;
-});
 document.querySelector("#newProject").addEventListener("click", createProject);
 loadProjects();
 const mobileMenu = document.querySelector("#mobileMenu");
