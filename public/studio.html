@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rakesh Explains · 3D Studio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10141c;color:#eef2f8;font:14px Inter,system-ui,sans-serif}.top{height:58px;display:flex;align-items:center;gap:14px;padding:0 18px;border-bottom:1px solid #29313e;background:#171d27}.top a{color:#aebbd0;text-decoration:none}.top strong{font-size:16px}.tag{margin-left:auto;color:#9caec6;font-size:12px}.layout{display:grid;grid-template-columns:260px 1fr 270px;min-height:calc(100vh - 58px)}aside{padding:16px;border-right:1px solid #29313e;background:#151b24}aside.right{border-right:0;border-left:1px solid #29313e}h3{font-size:12px;letter-spacing:1px;color:#9caec6;margin:5px 0 13px}.field{margin:12px 0}.field label{display:block;color:#aebbd0;font-size:12px;margin-bottom:6px}input,select,textarea{width:100%;border:1px solid #354154;border-radius:8px;background:#0f141c;color:#f4f6fa;padding:10px;font:inherit}textarea{min-height:82px;resize:vertical}.btn{width:100%;border:1px solid #3a485d;border-radius:9px;padding:10px;background:#222d3b;color:#f5f7fb;margin:4px 0;text-align:left;cursor:pointer}.btn.primary{background:#d4a34c;border-color:#d4a34c;color:#17191e;font-weight:700;text-align:center}.btn:active{transform:scale(.99)}main{display:flex;flex-direction:column;align-items:center;padding:18px;gap:12px}.toolbar{width:min(100%,760px);display:flex;gap:8px;flex-wrap:wrap;justify-content:center}.toolbar .btn{width:auto;margin:0}.stage{height:min(70vh,760px);aspect-ratio:9/16;max-width:100%;background:#080b11;border:1px solid #435066;border-radius:14px;overflow:hidden;position:relative;box-shadow:0 18px 60px #0008}.stage canvas{width:100%;height:100%;display:block}.caption{position:absolute;left:7%;right:7%;bottom:8%;text-align:center;font-size:clamp(14px,2.2vw,22px);font-weight:900;color:#fff;text-shadow:0 2px 5px #000,2px 2px 0 #000;pointer-events:none}.caption span{background:#111c;padding:5px 9px;border-bottom:3px solid #e5b342}.note{color:#9caec6;font-size:11px;text-align:center;max-width:650px;line-height:1.5}.pill{display:inline-block;border:1px solid #3b4a60;border-radius:20px;padding:4px 8px;color:#b8c7db;font-size:11px;margin:2px}.status{color:#c4d2e4;font-size:12px;margin-top:10px;line-height:1.5}@media(max-width:900px){.layout{grid-template-columns:1fr}.layout aside{border:0;border-bottom:1px solid #29313e}.layout aside.right{border:0;border-top:1px solid #29313e}.stage{height:62vh}.tag{display:none}}
+</style>
+</head>
+<body>
+<header class="top"><a href="/">← Workspace</a><strong>✳ Rakesh Explains · 3D Studio</strong><span class="tag">Vertical 1080 × 1920 · 3D scene builder</span></header>
+<div class="layout">
+<aside><h3>STORY & SCENES</h3>
+<div class="field"><label>Video topic</label><textarea id="topic" placeholder="Example: Vizag new bridge and city development"></textarea></div>
+<div class="field"><label>Scene preset</label><select id="preset"><option value="city">Indian city traffic</option><option value="bridge">Bridge & river crossing</option><option value="metro">Elevated metro corridor</option><option value="airport">Airport approach road</option></select></div>
+<button class="btn primary" id="build">Build 3D scene</button>
+<h3 style="margin-top:22px">ADD 3D OBJECTS</h3>
+<button class="btn" data-add="auto">🛺 Auto rickshaw</button><button class="btn" data-add="bike">🏍 Bike</button><button class="btn" data-add="car">🚗 Car</button><button class="btn" data-add="bus">🚌 Bus</button><button class="btn" data-add="person">🚶 Walking person</button><button class="btn" data-add="tree">🌴 Palm tree</button><button class="btn" data-add="building">🏢 Building</button><button class="btn" data-add="bridge">🌉 Bridge</button>
+</aside>
+<main>
+<div class="toolbar"><button class="btn" id="play">Ⅱ Pause</button><button class="btn" id="shot">Change camera</button><button class="btn" id="record">● Record video</button><button class="btn" id="reset">Reset scene</button></div>
+<div class="stage" id="stage"><div class="caption"><span id="caption">VIZAG CITY DEVELOPMENT</span></div></div>
+<div class="note">Live 3D preview with animated traffic, people and camera moves. Tap Record video to capture the animation as a WebM clip.</div>
+</main>
+<aside class="right"><h3>SCENE CONTROLS</h3>
+<div class="field"><label>On-screen heading</label><input id="heading" value="VIZAG CITY DEVELOPMENT"></div>
+<div class="field"><label>Subtitle</label><input id="subtitle" value="A new chapter for our city"></div>
+<div class="field"><label>Camera movement</label><select id="camera"><option value="orbit">Cinematic orbit</option><option value="follow">Road tracking</option><option value="aerial">Aerial view</option></select></div>
+<div class="field"><label>Animation speed</label><input id="speed" type="range" min=".3" max="2.5" step=".1" value="1"></div>
+<div class="field"><label>Scene duration (seconds)</label><input id="duration" type="number" min="5" max="60" value="15"></div>
+<div class="field"><label>Telugu voiceover script</label><textarea id="voice" placeholder="Mee Telugu narration ikkada paste cheyyandi..."></textarea></div>
+<div class="status" id="status">Ready · 3D preview loaded</div>
+<div style="margin-top:14px"><span class="pill">Moving traffic</span><span class="pill">Animated people</span><span class="pill">3D bridge</span><span class="pill">Camera shots</span><span class="pill">9:16</span></div>
+</aside>
+</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const stage=document.querySelector('#stage'),status=document.querySelector('#status');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x91b9d2);scene.fog=new THREE.Fog(0x91b9d2,35,100);
+const camera=new THREE.PerspectiveCamera(43,stage.clientWidth/stage.clientHeight,.1,200);camera.position.set(12,12,20);
+const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(stage.clientWidth,stage.clientHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;stage.prepend(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xeaf5ff,0x56604d,2));
+const sun=new THREE.DirectionalLight(0xffe4b5,3);sun.position.set(-12,22,10);sun.castShadow=true;scene.add(sun);
+const mat=(color,rough=.8)=>new THREE.MeshStandardMaterial({color,roughness:rough});
+const ground= new THREE.Mesh(new THREE.PlaneGeometry(120,120),mat(0x718b62));ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);
+const road=new THREE.Mesh(new THREE.BoxGeometry(9,.12,90),mat(0x303640));road.position.set(0,0,0);road.receiveShadow=true;scene.add(road);
+for(let z=-42;z<44;z+=7){const stripe=new THREE.Mesh(new THREE.BoxGeometry(.16,.025,3),mat(0xf1e5b8));stripe.position.set(0,.08,z);scene.add(stripe)}
+const objects=[],movers=[];let running=true,shot=0,recording=false,recorder=null,chunks=[];
+function box(parent,w,h,d,x,y,z,color){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
+function addVehicle(type,x=-2,z=-12){
+ const g=new THREE.Group(),colors={auto:0xe5b62e,bike:0xd74332,car:0x347cbd,bus:0xe9e4d7};const color=colors[type]||0x347cbd;
+ if(type==='bike'){box(g,.35,.45,1.3,0,.65,0,color);box(g,.28,.5,.28,0,1,-.25,0x222222);for(const zz of [-.48,.48]){const w=new THREE.Mesh(new THREE.TorusGeometry(.27,.07,8,16),mat(0x17191d));w.rotation.y=Math.PI/2;w.position.set(0,.28,zz);g.add(w)}}
+ else {const dims=type==='bus'?[2.2,2.5,6]:type==='auto'?[1.7,1.65,2.6]:[1.9,1.25,3.5];box(g,...dims,0,dims[1]/2,0,color);box(g,dims[0]*.82,dims[1]*.34,dims[2]*.48,0,dims[1]*.78,-.05,0x9cc5d8);for(const xx of [-dims[0]/2,dims[0]/2])for(const zz of [-dims[2]*.32,dims[2]*.32]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.25,.25,.16,16),mat(0x17191d));w.rotation.z=Math.PI/2;w.position.set(xx,dims[1]*.22,zz);g.add(w)}}
+ g.position.set(x,0,z);scene.add(g);objects.push(g);movers.push({g,baseX:x,baseZ:z,speed:type==='bike'?5:type==='bus'?2.3:3.5});return g;
+}
+function addPerson(x=3,z=-8){
+ const g=new THREE.Group();const skin=mat(0xc98f68),shirt=mat([0x356a9a,0x9a4d42,0x47734e,0xe0b74d][Math.floor(Math.random()*4)]);const body=new THREE.Mesh(new THREE.CapsuleGeometry(.23,.65,4,8),shirt);body.position.y=1.05;g.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.19,16,12),skin);head.position.y=1.62;g.add(head);
+ for(let x of [-.14,.14]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.075,.55,3,6),mat(0x30343a));leg.position.set(x,.42,0);g.add(leg)}g.position.set(x,0,z);scene.add(g);objects.push(g);movers.push({g,baseX:x,baseZ:z,speed:1.2,walk:true});return g;
+}
+function addTree(x,z){const g=new THREE.Group();const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16,.23,3,8),mat(0x795234));trunk.position.y=1.5;g.add(trunk);for(let i=0;i<7;i++){const leaf=new THREE.Mesh(new THREE.ConeGeometry(.22,2.4,6),mat(0x276344));leaf.position.set(Math.sin(i)*.65,3.15+Math.cos(i)*.35,Math.cos(i)*.65);leaf.rotation.z=Math.sin(i)*.8;leaf.rotation.x=Math.cos(i)*.8;g.add(leaf)}g.position.set(x,0,z);scene.add(g);objects.push(g)}
+function addBuilding(x,z){const h=5+Math.random()*9,w=3+Math.random()*3;const g=new THREE.Group();box(g,w,h,w,x*0,h/2,0,[0xb9c3c9,0xd7c9b2,0x8da8b6][Math.floor(Math.random()*3)]);for(let y=1;y<h-.5;y+=1.2)for(let xx=-w/2+.45;xx<w/2;xx+=.8){const win=new THREE.Mesh(new THREE.PlaneGeometry(.42,.55),mat(0x42647b,.3));win.position.set(xx,y,w/2+.01);g.add(win)}g.position.set(x,0,z);scene.add(g);objects.push(g)}
+function addBridge(){const g=new THREE.Group();box(g,13,.55,5,0,5,0,0x858f99);for(let x=-6;x<=6;x+=3)box(g,.3,4,.3,x,3,0,0xb8c0c6);for(let z of [-2.4,2.4])box(g,.2,.5,5,0,5.45,z,0xd1d6d8);g.position.z=5;scene.add(g);objects.push(g)}
+function clearScene(){for(const o of [...objects])scene.remove(o);objects.length=0;movers.length=0}
+function build(preset='city'){clearScene();if(preset==='bridge'||preset==='city'||preset==='metro'||preset==='airport')addBridge();for(let z=-35;z<40;z+=12){addBuilding(-9,z);addBuilding(10,z+5);addTree(-5,z+4);addTree(5,z-3)}addVehicle('auto',-2,-18);addVehicle('bike',2,-9);addVehicle('car',-2,5);addVehicle('bus',2,23);for(let i=0;i<8;i++)addPerson((i%2?1:-1)*3,-25+i*7);if(preset==='metro'){const rail=box(scene,1,.6,75,4,7,0,0x6c737b);addVehicle('bus',4,-28)}if(preset==='airport'){box(scene,16,.5,8,0,1,-34,0xd9dfe4);}}
+build('city');
+function updateCamera(t){const mode=document.querySelector('#camera').value;if(mode==='follow'){camera.position.set(10+Math.sin(t*.18)*2,7,18-Math.sin(t*.2)*9);camera.lookAt(0,1,0)}else if(mode==='aerial'){camera.position.set(0,28,25);camera.lookAt(0,0,0)}else{camera.position.set(13+Math.sin(t*.12)*4,11,20+Math.cos(t*.12)*3);camera.lookAt(0,2,0)}}
+let clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);const t=clock.getElapsedTime(),speed=Number(document.querySelector('#speed').value);if(running){for(const m of movers){if(m.walk){m.g.position.z=m.baseZ+Math.sin(t*m.speed*.6)*1.4;m.g.rotation.y=Math.sin(t*m.speed)*.15}else{m.g.position.z=((m.baseZ+t*m.speed*speed+45)%90)-45}}}updateCamera(t);renderer.render(scene,camera)}animate();
+new ResizeObserver(()=>{const w=stage.clientWidth,h=stage.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}).observe(stage);
+document.querySelector('#build').onclick=()=>{build(document.querySelector('#preset').value);document.querySelector('#caption').textContent=document.querySelector('#heading').value.toUpperCase();status.textContent='3D scene rebuilt · '+document.querySelector('#preset').selectedOptions[0].text};
+document.querySelector('#heading').oninput=e=>document.querySelector('#caption').textContent=e.target.value.toUpperCase();
+document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{const t=b.dataset.add;if(['auto','bike','car','bus'].includes(t))addVehicle(t,Math.random()*4-2,-20+Math.random()*35);else if(t==='person')addPerson(Math.random()*8-4,Math.random()*50-25);else if(t==='tree')addTree(Math.random()*18-9,Math.random()*60-30);else if(t==='building')addBuilding(Math.random()*22-11,Math.random()*60-30);else addBridge();status.textContent=t+' added to 3D scene'});
+document.querySelector('#play').onclick=e=>{running=!running;e.target.textContent=running?'Ⅱ Pause':'▶ Play'};
+document.querySelector('#shot').onclick=()=>{shot=(shot+1)%3;document.querySelector('#camera').selectedIndex=shot;status.textContent='Camera: '+document.querySelector('#camera').selectedOptions[0].text};
+document.querySelector('#reset').onclick=()=>build(document.querySelector('#preset').value);
+document.querySelector('#record').onclick=()=>{if(recording){recorder.stop();recording=false;document.querySelector('#record').textContent='● Record video';return}const stream=renderer.domElement.captureStream(30);chunks=[];recorder=new MediaRecorder(stream,{mimeType:'video/webm'});recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};recorder.onstop=()=>{const blob=new Blob(chunks,{type:'video/webm'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='rakesh-explains-3d-scene.webm';a.click();URL.revokeObjectURL(url);status.textContent='Video exported · WebM'};recorder.start();recording=true;document.querySelector('#record').textContent='■ Stop & save';status.textContent='Recording live 3D preview…'};
+</script>
+</body></html>
