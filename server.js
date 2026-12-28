@@ -17,6 +17,44 @@ const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 12 
 app.use(express.json({ limit: "12mb" }));
 app.use(express.static("public"));
 
+const GITHUB_TOKEN = process.env.GITHUB_TOKEN;
+
+app.get("/api/connectors/status", (_req, res) => {
+  res.json({
+    github: { label: "GitHub", configured: Boolean(GITHUB_TOKEN) },
+    google: { label: "Google Drive", configured: false },
+    notion: { label: "Notion", configured: false },
+    slack: { label: "Slack", configured: false }
+  });
+});
+
+app.get("/api/connectors/github/repos", async (_req, res) => {
+  try {
+    if (!GITHUB_TOKEN) {
+      return res.status(503).json({ error: "GitHub token is not configured. Add GITHUB_TOKEN in Render Environment, then redeploy." });
+    }
+    const upstream = await fetch("https://api.github.com/user/repos?sort=updated&per_page=100&visibility=all", {
+      headers: {
+        "Accept": "application/vnd.github+json",
+        "Authorization": `Bearer ${GITHUB_TOKEN}`,
+        "X-GitHub-Api-Version": "2022-11-28"
+      }
+    });
+    const data = await upstream.json().catch(() => ({}));
+    if (!upstream.ok) return res.status(upstream.status).json({ error: data.message || "GitHub API request failed." });
+    res.json({ repos: data.map(repo => ({
+      name: repo.full_name,
+      description: repo.description,
+      private: repo.private,
+      branch: repo.default_branch,
+      url: repo.html_url,
+      updatedAt: repo.updated_at
+    })) });
+  } catch (error) {
+    res.status(500).json({ error: error.message || "Could not load GitHub repositories." });
+  }
+});
+
 app.get("/api/health", (_req, res) => {
   res.json({
     ok: true,
