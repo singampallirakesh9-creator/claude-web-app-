@@ -210,7 +210,7 @@ async function submitMessage(text) {
   send.disabled = true;
   const answerNode = addMessage("assistant", "Thinking…");
   try {
-    const create3D = /\b(3d|three.?d|scene|animation|animated|explainer video|video create|render|cinematic)\b/i.test(text.trim());
+    const create3D = /\b(3d|three.?d|scene|animation|animated|video|explainer|render|cinematic|storyboard|airport|city flythrough)\b/i.test(text.trim()) || /\b(create|make|generate|build|cheyyi|tayaru cheyyi)\b/i.test(text.trim()) && /\b(video|visual|scene|animation|3d|airport|city|story)\b/i.test(text.trim());
     const response = await fetch(create3D ? "/api/3d-plan" : "/api/chat", {
       method: "POST",
       headers: { "content-type": "application/json" },
