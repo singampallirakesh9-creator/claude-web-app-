@@ -241,43 +241,60 @@ fileInput.addEventListener("change", () => {
   selectedFile.onclick = () => { selectedUpload = null; fileInput.value = ""; selectedFile.hidden = true; };
 });
 async function analyzeSelectedFile(question) {
-  if (selectedUpload.size > 8 * 1024 * 1024) {
-    addMessage("assistant", "File is too large. Maximum size is 8 MB.");
-    return;
-  }
   const file = selectedUpload;
-  const ask = question || "Summarize this document and list its key points.";
-  messages.push({ role: "user", content: `📎 ${file.name}\n${ask}` });
-  saveProjects();
-  addMessage("user", `📎 ${file.name}\n${ask}`);
-  selectedUpload = null;
-  fileInput.value = "";
-  selectedFile.hidden = true;
-  input.value = "";
-  busy = true;
-  send.disabled = true;
-  const answerNode = addMessage("assistant", "Reading and analyzing your file…");
-  try {
-    const formData = new FormData();
-    formData.append("file", file);
-    formData.append("prompt", ask);
-    const response = await fetch("/api/analyze-file", { method: "POST", body: formData });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || "File analysis failed");
-    answerNode.textContent = data.answer || "(No text response)";
-    messages.push({ role: "assistant", content: answerNode.textContent });
-    saveProjects();
-    statusEl.textContent = `Connected · ${data.model || "AI"}`;
-  } catch (err) {
-    answerNode.textContent = `Error: ${err.message}`;
-  } finally {
-    busy = false;
-    send.disabled = false;
-    input.focus();
-    conversation.scrollTop = conversation.scrollHeight;
+  if (!file) return;
+  const isImage = file.type.startsWith("image/");
+  const isVideo = file.type.startsWith("video/");
+  if (!isImage && !isVideo && file.size > 8 * 1024 * 1024) {
+    addMessage("assistant", "Document is too large. Maximum size is 8 MB."); return;
   }
+  if ((isImage || isVideo) && file.size > 80 * 1024 * 1024) {
+    addMessage("assistant", "Image/video is too large. Maximum size is 80 MB."); return;
+  }
+  const ask = question || (isVideo ? "Describe this video." : isImage ? "Describe this image." : "Summarize this document and list its key points.");
+  messages.push({ role: "user", content: `📎 ${file.name}\n${ask}` });
+  saveProjects(); addMessage("user", `📎 ${file.name}\n${ask}`);
+  selectedUpload = null; fileInput.value = ""; selectedFile.hidden = true; input.value = "";
+  busy = true; send.disabled = true;
+  const answerNode = addMessage("assistant", isVideo ? "Preparing video frames…" : isImage ? "Analyzing image…" : "Reading file…");
+  try {
+    let response;
+    if (isImage || isVideo) {
+      const frames = [];
+      if (isImage) {
+        frames.push(await new Promise((resolve, reject) => {
+          const reader = new FileReader(); reader.onload = () => resolve(reader.result);
+          reader.onerror = () => reject(new Error("Could not read image.")); reader.readAsDataURL(file);
+        }));
+      } else {
+        const url = URL.createObjectURL(file);
+        try {
+          const video = document.createElement("video"); video.src = url; video.muted = true; video.playsInline = true;
+          await new Promise((resolve, reject) => { video.onloadedmetadata = resolve; video.onerror = () => reject(new Error("Could not open video.")); });
+          const count = Math.min(6, Math.max(1, Math.ceil(video.duration / 8)));
+          for (let i = 0; i < count; i++) {
+            video.currentTime = Math.min(video.duration * (i + 0.5) / count, Math.max(0, video.duration - 0.1));
+            await new Promise((resolve, reject) => { video.onseeked = resolve; video.onerror = () => reject(new Error("Could not extract video frames.")); });
+            const canvas = document.createElement("canvas");
+            const scale = Math.min(1, 1024 / Math.max(video.videoWidth, video.videoHeight));
+            canvas.width = Math.max(1, Math.round(video.videoWidth * scale)); canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
+            canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+            frames.push(canvas.toDataURL("image/jpeg", 0.78));
+          }
+        } finally { URL.revokeObjectURL(url); }
+      }
+      response = await fetch("/api/analyze-media", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ filename: file.name, prompt: ask, frames }) });
+    } else {
+      const formData = new FormData(); formData.append("file", file); formData.append("prompt", ask);
+      response = await fetch("/api/analyze-file", { method: "POST", body: formData });
+    }
+    const data = await response.json(); if (!response.ok) throw new Error(data.error || "Analysis failed");
+    answerNode.textContent = data.answer || "(No text response)";
+    messages.push({ role: "assistant", content: answerNode.textContent }); saveProjects();
+    statusEl.textContent = `Connected · ${data.model || "AI"}`;
+  } catch (err) { answerNode.textContent = `Error: ${err.message}`; }
+  finally { busy = false; send.disabled = false; input.focus(); conversation.scrollTop = conversation.scrollHeight; }
 }
-
 form.addEventListener("submit", (e) => {
   e.preventDefault();
   submitMessage(input.value);
