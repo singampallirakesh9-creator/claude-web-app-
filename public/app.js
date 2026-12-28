@@ -224,9 +224,9 @@ async function submitMessage(text) {
     let answer = data.answer || "(No text response)";
     if (create3D && data.plan) {
       const p = data.plan;
-      answer = "3D scene plan ready: " + (p.title || text.trim()) + "\\nTopic type: " + (p.topicType || "other") + "\\nFormat: " + (p.aspectRatio || "9:16") + "\\n\\n" +
-        p.scenes.map((scene, i) => (i + 1) + ". " + scene.name + " (" + (scene.durationSeconds || 5) + "s)\\nEnvironment: " + scene.environment + "\\nObjects: " + (scene.objects || []).join(", ") + "\\nAction: " + scene.action + "\\nCamera: " + scene.camera).join("\\n\\n") +
-        (p.voiceover ? "\\n\\nVoiceover: " + p.voiceover : "");
+      answer = "3D scene plan ready: " + (p.title || text.trim()) + "\nTopic type: " + (p.topicType || "other") + "\nFormat: " + (p.aspectRatio || "9:16") + "\n\n" +
+        p.scenes.map((scene, i) => (i + 1) + ". " + scene.name + " (" + (scene.durationSeconds || 5) + "s)\nEnvironment: " + scene.environment + "\nObjects: " + (scene.objects || []).join(", ") + "\nAction: " + scene.action + "\nCamera: " + scene.camera).join("\n\n") +
+        (p.voiceover ? "\n\nVoiceover: " + p.voiceover : "");
       try { localStorage.setItem("latest-3d-scene-plan", JSON.stringify(p)); } catch {}
     }
     answerNode.textContent = answer;
