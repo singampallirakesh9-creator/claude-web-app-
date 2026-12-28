@@ -2,20 +2,31 @@ import express from "express";
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY;
-const MODEL = process.env.ANTHROPIC_MODEL || "claude-3-5-haiku-latest";
+
+// FreeLLMAPI speaks the Anthropic Messages API.
+// Keep the unified gateway key in Render Environment Variables only.
+const API_KEY = process.env.FREELLMAPI_API_KEY || process.env.ANTHROPIC_API_KEY;
+const BASE_URL = (process.env.FREELLMAPI_BASE_URL || "https://freellmapi-5snx.onrender.com").replace(/\\/$/, "");
+const MODEL = process.env.FREELLMAPI_MODEL || "haiku";
 
 app.use(express.json({ limit: "1mb" }));
 app.use(express.static("public"));
 
 app.get("/api/health", (_req, res) => {
-  res.json({ ok: true, keyConfigured: Boolean(ANTHROPIC_API_KEY), model: MODEL });
+  res.json({
+    ok: true,
+    keyConfigured: Boolean(API_KEY),
+    provider: "FreeLLMAPI",
+    model: MODEL
+  });
 });
 
 app.post("/api/chat", async (req, res) => {
   try {
-    if (!ANTHROPIC_API_KEY) {
-      return res.status(503).json({ error: "Server API key is not configured. Add ANTHROPIC_API_KEY in Render Environment." });
+    if (!API_KEY) {
+      return res.status(503).json({
+        error: "Gateway key is not configured. Add FREELLMAPI_API_KEY in Render Environment."
+      });
     }
 
     const messages = req.body?.messages;
@@ -28,11 +39,11 @@ app.post("/api/chat", async (req, res) => {
       content: String(m.content ?? "").slice(0, 12000)
     }));
 
-    const upstream = await fetch("https://api.anthropic.com/v1/messages", {
+    const upstream = await fetch(`${BASE_URL}/v1/messages`, {
       method: "POST",
       headers: {
         "content-type": "application/json",
-        "x-api-key": ANTHROPIC_API_KEY,
+        "x-api-key": API_KEY,
         "anthropic-version": "2023-06-01"
       },
       body: JSON.stringify({
@@ -45,7 +56,7 @@ app.post("/api/chat", async (req, res) => {
     const data = await upstream.json().catch(() => ({}));
     if (!upstream.ok) {
       return res.status(upstream.status).json({
-        error: data?.error?.message || `Anthropic API returned ${upstream.status}`
+        error: data?.error?.message || data?.message || `FreeLLMAPI returned ${upstream.status}`
       });
     }
 
@@ -61,5 +72,5 @@ app.post("/api/chat", async (req, res) => {
 });
 
 app.listen(PORT, "0.0.0.0", () => {
-  console.log(`Claude-style app listening on ${PORT}`);
+  console.log(`AI Workspace listening on ${PORT}; provider=FreeLLMAPI`);
 });
