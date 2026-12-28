@@ -169,29 +169,27 @@ app.post("/api/3d-plan", async (req, res) => {
     for (const candidate of candidates) {
       try { plan = JSON.parse(candidate); break; } catch {}
     }
-    if (!plan || !Array.isArray(plan.scenes) || !plan.scenes.length) {
-      // Ask the model to repair its own output into strict JSON once.
+    const hasPlaceholders = value => {
+      if (typeof value === "string") return value.includes("...") || /^\s*(your |insert |topicType\s*\|)/i.test(value);
+      if (Array.isArray(value)) return value.some(hasPlaceholders);
+      if (value && typeof value === "object") return Object.values(value).some(hasPlaceholders);
+      return false;
+    };
+    if (!plan || !Array.isArray(plan.scenes) || !plan.scenes.length || hasPlaceholders(plan) || plan.scenes.some(scene => !scene.name || !scene.environment || !scene.action || !scene.camera)) {
+      const repairPrompt = "Create a complete, specific 5-scene 3D explainer plan for this exact topic: " + topic + ". Return ONLY valid JSON with keys title, topicType, visualStyle, scenes, voiceover, aspectRatio. Each scene needs a real name, durationSeconds number, environment, objects array, characters array, action, camera, onScreenText. Use concrete details, NEVER placeholders, NEVER ellipses, NEVER repeat the schema. Every scene must match the requested topic. For Bhogapuram Airport use airport-specific terminal, runway, aircraft, passengers, control tower and access roads, not generic city scenes. aspectRatio must be 9:16.";
       const repair = await fetch(`${BASE_URL}/v1/messages`, {
         method: "POST",
         headers: { "content-type": "application/json", "x-api-key": API_KEY, "anthropic-version": "2023-06-01" },
-        body: JSON.stringify({
-          model: MODEL,
-          max_tokens: 3000,
-          messages: [{ role: "user", content:
-            `Convert the following response into ONLY valid JSON matching this schema: {"title":"...","topicType":"city|airport|science|nature|history|crime|architecture|other","visualStyle":"...","scenes":[{"name":"...","durationSeconds":5,"environment":"...","objects":["..."],"characters":["..."],"action":"...","camera":"...","onScreenText":"..."}],"voiceover":"...","aspectRatio":"9:16"}. Include 5 scenes if details are missing. Preserve the actual topic. No markdown fences. RESPONSE TO REPAIR:\n${raw.slice(0, 9000)}`
-          }]
-        })
+        body: JSON.stringify({ model: MODEL, max_tokens: 3000, messages: [{ role: "user", content: repairPrompt }] })
       });
       const repairedData = await repair.json().catch(() => ({}));
       const repairedRaw = (repairedData.content || []).filter(item => item.type === "text").map(item => item.text).join("\n").trim();
       const repairedClean = repairedRaw.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim();
-      const a = repairedClean.indexOf("{"), b = repairedClean.lastIndexOf("}");
-      for (const candidate of [repairedClean, a >= 0 && b > a ? repairedClean.slice(a, b + 1) : ""]) {
-        try { plan = JSON.parse(candidate); break; } catch {}
-      }
+      const x = repairedClean.indexOf("{"), y = repairedClean.lastIndexOf("}");
+      for (const candidate of [repairedClean, x >= 0 && y > x ? repairedClean.slice(x, y + 1) : ""]) { try { plan = JSON.parse(candidate); break; } catch {} }
     }
-    if (!plan || !Array.isArray(plan.scenes) || !plan.scenes.length) {
-      return res.status(502).json({ error: "AI could not format the scene plan. Please send the request once more." });
+    if (!plan || !Array.isArray(plan.scenes) || !plan.scenes.length || hasPlaceholders(plan) || plan.scenes.some(scene => !scene.name || !scene.environment || !scene.action || !scene.camera)) {
+      return res.status(502).json({ error: "AI returned a template instead of real scene details. Please try again." });
     }
     res.json({ plan, model: data.model || MODEL });
   } catch (error) {
