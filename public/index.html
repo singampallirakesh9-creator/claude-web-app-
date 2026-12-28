@@ -38,9 +38,11 @@
       <section id="conversation" class="conversation" aria-live="polite"></section>
       <form id="chatForm" class="composer-wrap">
         <div class="composer">
+          <input id="fileInput" type="file" accept=".pdf,.txt,.md,.csv,application/pdf,text/plain,text/markdown,text/csv" hidden>
+          <div id="selectedFile" class="selected-file" hidden></div>
           <textarea id="prompt" rows="1" placeholder="Message AI Assistant…" required></textarea>
           <div class="composer-footer">
-            <span class="hint">AI can make mistakes. Verify important information.</span>
+            <div class="composer-actions"><button id="attachFile" type="button" class="attach" aria-label="Attach file">＋</button><span class="hint">AI can make mistakes. Verify important information.</span></div>
             <button id="send" type="submit" aria-label="Send">↑</button>
           </div>
         </div>
