@@ -1,4 +1,6 @@
 import express from "express";
+import multer from "multer";
+import pdf from "pdf-parse";
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -8,6 +10,7 @@ const PORT = process.env.PORT || 3000;
 const API_KEY = process.env.FREELLMAPI_API_KEY || process.env.ANTHROPIC_API_KEY;
 const BASE_URL = (process.env.FREELLMAPI_BASE_URL || "https://freellmapi-5snx.onrender.com").replace(/[/]+$/, "");
 const MODEL = process.env.FREELLMAPI_MODEL || "haiku";
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 8 * 1024 * 1024 } });
 
 app.use(express.json({ limit: "1mb" }));
 app.use(express.static("public"));
@@ -68,6 +71,42 @@ app.post("/api/chat", async (req, res) => {
     res.json({ answer, model: data.model || MODEL, usage: data.usage || null });
   } catch (error) {
     res.status(500).json({ error: error.message || "Unexpected server error." });
+  }
+});
+
+
+app.post("/api/analyze-file", upload.single("file"), async (req, res) => {
+  try {
+    if (!API_KEY) return res.status(503).json({ error: "Gateway key is not configured." });
+    if (!req.file) return res.status(400).json({ error: "Choose a PDF or text file first." });
+    const name = req.file.originalname || "uploaded-file";
+    const ext = name.toLowerCase().split(".").pop();
+    let extracted = "";
+    if (ext === "pdf" || req.file.mimetype === "application/pdf") {
+      const parsed = await pdf(req.file.buffer);
+      extracted = parsed.text || "";
+    } else if (["txt", "md", "csv"].includes(ext) || req.file.mimetype.startsWith("text/")) {
+      extracted = req.file.buffer.toString("utf8");
+    } else {
+      return res.status(415).json({ error: "Supported files: PDF, TXT, MD, CSV." });
+    }
+    extracted = extracted.trim().slice(0, 50000);
+    if (!extracted) return res.status(422).json({ error: "No readable text found. Scanned/image-only PDFs are not supported yet." });
+    const question = String(req.body?.prompt || "Summarize this document and list its key points.");
+    const upstream = await fetch(`${BASE_URL}/v1/messages`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-api-key": API_KEY, "anthropic-version": "2023-06-01" },
+      body: JSON.stringify({
+        model: MODEL, max_tokens: 2048,
+        messages: [{ role: "user", content: `Analyze the following uploaded document: ${name}\n\nUser request: ${question}\n\nDOCUMENT TEXT:\n${extracted}` }]
+      })
+    });
+    const data = await upstream.json().catch(() => ({}));
+    if (!upstream.ok) return res.status(upstream.status).json({ error: data?.error?.message || data?.message || `FreeLLMAPI returned ${upstream.status}` });
+    const answer = (data.content || []).filter(item => item.type === "text").map(item => item.text).join("\n");
+    res.json({ answer, filename: name, model: data.model || MODEL });
+  } catch (error) {
+    res.status(500).json({ error: error.message || "Could not analyze this file." });
   }
 });
 
