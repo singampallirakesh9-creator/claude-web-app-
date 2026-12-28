@@ -210,14 +210,22 @@ async function submitMessage(text) {
   send.disabled = true;
   const answerNode = addMessage("assistant", "Thinking…");
   try {
-    const response = await fetch("/api/chat", {
+    const create3D = /\\b(3d|three.?d|scene|animation|animated|explainer video|video create|render|cinematic)\\b/i.test(text.trim());
+    const response = await fetch(create3D ? "/api/3d-plan" : "/api/chat", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ messages })
+      body: JSON.stringify(create3D ? { topic: text.trim() } : { messages })
     });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "Request failed");
-    const answer = data.answer || "(No text response)";
+    let answer = data.answer || "(No text response)";
+    if (create3D && data.plan) {
+      const p = data.plan;
+      answer = "3D scene plan ready: " + (p.title || text.trim()) + "\\nTopic type: " + (p.topicType || "other") + "\\nFormat: " + (p.aspectRatio || "9:16") + "\\n\\n" +
+        p.scenes.map((scene, i) => (i + 1) + ". " + scene.name + " (" + (scene.durationSeconds || 5) + "s)\\nEnvironment: " + scene.environment + "\\nObjects: " + (scene.objects || []).join(", ") + "\\nAction: " + scene.action + "\\nCamera: " + scene.camera).join("\\n\\n") +
+        (p.voiceover ? "\\n\\nVoiceover: " + p.voiceover : "");
+      try { localStorage.setItem("latest-3d-scene-plan", JSON.stringify(p)); } catch {}
+    }
     answerNode.textContent = answer;
     messages.push({ role: "assistant", content: answer });
     saveProjects();
