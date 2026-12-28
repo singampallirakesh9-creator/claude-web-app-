@@ -66,7 +66,10 @@ function renderHistory() {
   list.replaceChildren();
   const project = projects.find(p => p.id === activeProjectId);
   (project?.chats || []).forEach(chat => {
+    const row = document.createElement("div");
+    row.className = "history-row";
     const button = document.createElement("button");
+    button.type = "button";
     button.className = "history-item" + (chat.id === activeChatId ? " active" : "");
     button.textContent = chat.title || "New chat";
     button.title = button.textContent;
@@ -77,8 +80,33 @@ function renderHistory() {
       renderHistory();
       renderMessages();
       document.querySelector("#chatHistoryPanel").hidden = true;
+      document.querySelector("#chatHistoryPanel").style.display = "none";
     });
-    list.append(button);
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "history-delete";
+    remove.textContent = "×";
+    remove.title = "Delete chat";
+    remove.setAttribute("aria-label", "Delete " + (chat.title || "chat"));
+    remove.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (!window.confirm("Delete this chat? This cannot be undone.")) return;
+      saveProjects();
+      const owner = projects.find(p => p.id === activeProjectId);
+      if (!owner) return;
+      owner.chats = (owner.chats || []).filter(item => item.id !== chat.id);
+      if (!owner.chats.length) owner.chats.push({ id: "chat-" + Date.now(), title: "New chat", messages: [] });
+      if (activeChatId === chat.id) {
+        activeChatId = owner.chats[0].id;
+        messages = [...(owner.chats[0].messages || [])];
+        renderMessages();
+      }
+      saveProjects();
+      renderHistory();
+    });
+    row.append(button, remove);
+    list.append(row);
   });
 }
 function renderMessages() {
