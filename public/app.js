@@ -13,19 +13,39 @@ let busy = false;
 const PROJECTS_KEY = "ai-workspace-projects-v1";
 let projects = [];
 let activeProjectId = null;
+let activeChatId = null;
+function chatTitle(items) {
+  const first = (items || []).find(m => m.role === "user");
+  return first ? String(first.content).split("\n")[0].slice(0, 42) : "New chat";
+}
 function loadProjects() {
   try { projects = JSON.parse(localStorage.getItem(PROJECTS_KEY) || "[]"); } catch { projects = []; }
   if (!Array.isArray(projects)) projects = [];
-  if (!projects.length) projects = [{ id: "default", name: "My first project", messages: [] }];
+  if (!projects.length) projects = [{ id: "default", name: "My first project", chats: [] }];
+  projects.forEach(project => {
+    if (!Array.isArray(project.chats)) {
+      project.chats = [{ id: "chat-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7), title: chatTitle(project.messages || []), messages: project.messages || [] }];
+    }
+    if (!project.chats.length) project.chats.push({ id: "chat-" + Date.now(), title: "New chat", messages: [] });
+  });
   activeProjectId = projects[0].id;
-  messages = [...(projects[0].messages || [])];
+  activeChatId = projects[0].chats[0].id;
+  messages = [...(projects[0].chats[0].messages || [])];
   saveProjects();
   renderProjects();
+  renderHistory();
   renderMessages();
 }
 function saveProjects() {
   const active = projects.find(p => p.id === activeProjectId);
-  if (active) active.messages = messages;
+  if (active) {
+    active.messages = messages;
+    const chat = (active.chats || []).find(c => c.id === activeChatId);
+    if (chat) {
+      chat.messages = messages;
+      if (chat.title === "New chat") chat.title = chatTitle(messages);
+    }
+  }
   try { localStorage.setItem(PROJECTS_KEY, JSON.stringify(projects)); } catch {}
 }
 function renderProjects() {
@@ -40,6 +60,27 @@ function renderProjects() {
     list.append(button);
   });
 }
+function renderHistory() {
+  const list = document.querySelector("#chatHistoryList");
+  if (!list) return;
+  list.replaceChildren();
+  const project = projects.find(p => p.id === activeProjectId);
+  (project?.chats || []).forEach(chat => {
+    const button = document.createElement("button");
+    button.className = "history-item" + (chat.id === activeChatId ? " active" : "");
+    button.textContent = chat.title || "New chat";
+    button.title = button.textContent;
+    button.addEventListener("click", () => {
+      saveProjects();
+      activeChatId = chat.id;
+      messages = [...(chat.messages || [])];
+      renderHistory();
+      renderMessages();
+      document.querySelector("#chatHistoryPanel").hidden = true;
+    });
+    list.append(button);
+  });
+}
 function renderMessages() {
   conversation.replaceChildren();
   welcome.style.display = messages.length ? "none" : "";
@@ -49,19 +90,37 @@ function switchProject(id) {
   saveProjects();
   activeProjectId = id;
   const project = projects.find(p => p.id === id);
-  messages = [...(project?.messages || [])];
+  activeChatId = project?.chats?.[0]?.id || null;
+  messages = [...(project?.chats?.find(c => c.id === activeChatId)?.messages || [])];
   renderProjects();
+  renderHistory();
   renderMessages();
+}
+function createNewChat() {
+  saveProjects();
+  const project = projects.find(p => p.id === activeProjectId);
+  if (!project) return;
+  const chat = { id: "chat-" + Date.now(), title: "New chat", messages: [] };
+  project.chats = project.chats || [];
+  project.chats.unshift(chat);
+  activeChatId = chat.id;
+  messages = [];
+  renderHistory();
+  renderMessages();
+  input.focus();
 }
 function createProject() {
   const name = window.prompt("Project name:");
   if (!name || !name.trim()) return;
   saveProjects();
-  const project = { id: "p-" + Date.now(), name: name.trim().slice(0, 48), messages: [] };
+  const firstChat = { id: "chat-" + Date.now(), title: "New chat", messages: [] };
+  const project = { id: "p-" + Date.now(), name: name.trim().slice(0, 48), chats: [firstChat], messages: [] };
   projects.unshift(project);
   activeProjectId = project.id;
+  activeChatId = firstChat.id;
   messages = [];
   renderProjects();
+  renderHistory();
   renderMessages();
   input.focus();
 }
@@ -98,6 +157,7 @@ async function submitMessage(text) {
   if (selectedUpload) { await analyzeSelectedFile(text.trim()); return; }
   messages.push({ role: "user", content: text.trim() });
   saveProjects();
+  renderHistory();
   addMessage("user", text.trim());
   input.value = "";
   input.style.height = "auto";
@@ -116,6 +176,7 @@ async function submitMessage(text) {
     answerNode.textContent = answer;
     messages.push({ role: "assistant", content: answer });
     saveProjects();
+    renderHistory();
     statusEl.textContent = `Connected · ${data.model || "AI"}`;
   } catch (err) {
     answerNode.textContent = `Error: ${err.message}`;
@@ -186,12 +247,15 @@ input.addEventListener("input", () => {
 document.querySelectorAll(".suggestion").forEach((button) => {
   button.addEventListener("click", () => submitMessage(button.dataset.prompt));
 });
-document.querySelector("#newChat").addEventListener("click", () => {
-  messages = [];
-  saveProjects();
-  conversation.replaceChildren();
-  welcome.style.display = "";
-  input.focus();
+document.querySelector("#newChat").addEventListener("click", createNewChat);
+document.querySelector("#historyMenu").addEventListener("click", () => {
+  const panel = document.querySelector("#chatHistoryPanel");
+  panel.hidden = !panel.hidden;
+  if (!panel.hidden) renderHistory();
+});
+document.addEventListener("click", (event) => {
+  const panel = document.querySelector("#chatHistoryPanel");
+  if (panel && !panel.hidden && !panel.contains(event.target) && !event.target.closest("#historyMenu")) panel.hidden = true;
 });
 document.querySelector("#newProject").addEventListener("click", createProject);
 loadProjects();
