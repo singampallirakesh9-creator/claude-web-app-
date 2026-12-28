@@ -19,3 +19,9 @@
 .history-item{border:0;background:transparent;text-align:left;padding:10px;border-radius:8px;font-size:13px;color:#514d45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
 .history-item:hover,.history-item.active{background:#f0efeb;color:#292825}
 @media(max-width:700px){.chat-history-panel{top:50px;right:8px}.history-menu{min-width:38px}}
+
+/* Keep the recent chats popup above the mobile header and page content */
+.chat-history-panel{position:fixed!important;top:68px!important;right:14px!important;z-index:99999!important;max-height:70vh!important;overflow-y:auto!important}
+.chat-history-panel[hidden]{display:none!important}
+.history-menu{position:relative!important;z-index:100000!important;display:grid!important;place-items:center!important;flex:0 0 40px!important;min-width:40px!important;min-height:40px!important;touch-action:manipulation!important;pointer-events:auto!important}
+@media(max-width:700px){.chat-history-panel{top:62px!important;right:10px!important;width:min(340px,calc(100vw - 20px))!important}}
