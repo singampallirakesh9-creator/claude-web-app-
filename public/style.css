@@ -25,3 +25,9 @@
 .chat-history-panel[hidden]{display:none!important}
 .history-menu{position:relative!important;z-index:100000!important;display:grid!important;place-items:center!important;flex:0 0 40px!important;min-width:40px!important;min-height:40px!important;touch-action:manipulation!important;pointer-events:auto!important}
 @media(max-width:700px){.chat-history-panel{top:62px!important;right:10px!important;width:min(340px,calc(100vw - 20px))!important}}
+
+.history-row{display:flex;align-items:center;gap:4px;width:100%;border-radius:8px}
+.history-row:hover{background:#f0efeb}
+.history-row .history-item{flex:1;min-width:0}
+.history-delete{flex:0 0 34px;width:34px;height:34px;border:0;border-radius:7px;background:transparent;color:#8a5145;font-size:22px;line-height:1;cursor:pointer;touch-action:manipulation}
+.history-delete:hover{background:#f3e5e1;color:#a83220}
