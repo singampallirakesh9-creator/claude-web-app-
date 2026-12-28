@@ -139,6 +139,38 @@ app.post("/api/analyze-media", async (req, res) => {
   }
 });
 
+
+// Turn a user's natural-language 3D/video request into a structured scene plan.
+app.post("/api/3d-plan", async (req, res) => {
+  try {
+    if (!API_KEY) return res.status(503).json({ error: "Gateway key is not configured." });
+    const topic = String(req.body?.topic || "").trim().slice(0, 3000);
+    if (!topic) return res.status(400).json({ error: "Enter a topic for the 3D scene." });
+    const upstream = await fetch(`${BASE_URL}/v1/messages`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-api-key": API_KEY, "anthropic-version": "2023-06-01" },
+      body: JSON.stringify({
+        model: MODEL,
+        max_tokens: 2400,
+        messages: [{ role: "user", content:
+          `Create a practical 3D explainer production plan for this request: ${topic}\n\nReturn ONLY valid JSON with this schema: {"title":"...","topicType":"city|airport|science|nature|history|crime|architecture|other","visualStyle":"...","scenes":[{"name":"...","durationSeconds":5,"environment":"...","objects":["..."],"characters":["..."],"action":"...","camera":"...","onScreenText":"..."}],"voiceover":"...","aspectRatio":"9:16"}. Make 5 to 8 distinct scenes. Match every environment, object and action to the user's actual topic; never default to a city or metro unless requested. Keep it feasible for a browser-based 3D prototype. If Telugu is requested, write voiceover and on-screen text in Telugu.`
+        }]
+      })
+    });
+    const data = await upstream.json().catch(() => ({}));
+    if (!upstream.ok) return res.status(upstream.status).json({ error: data?.error?.message || data?.message || `FreeLLMAPI returned ${upstream.status}` });
+    const raw = (data.content || []).filter(item => item.type === "text").map(item => item.text).join("\n").trim();
+    const cleaned = raw.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+    let plan;
+    try { plan = JSON.parse(cleaned); }
+    catch { return res.status(502).json({ error: "AI returned an invalid scene plan. Please try again.", raw: raw.slice(0, 1200) }); }
+    if (!Array.isArray(plan.scenes) || !plan.scenes.length) return res.status(502).json({ error: "AI scene plan was incomplete." });
+    res.json({ plan, model: data.model || MODEL });
+  } catch (error) {
+    res.status(500).json({ error: error.message || "Could not create a 3D scene plan." });
+  }
+});
+
 app.listen(PORT, "0.0.0.0", () => {
   console.log(`AI Workspace listening on ${PORT}; provider=FreeLLMAPI`);
 });
