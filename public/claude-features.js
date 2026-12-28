@@ -1,9 +1,11 @@
 (() => {
 const nav=document.querySelector(".ws-nav"), panel=document.querySelector("#workspacePanel"), main=document.querySelector(".main");
 if(!nav||!panel)return;
-const items=[["research","⌕","Research"],["files","▧","Files"],["connectors","⌁","Connectors"],["skills","✧","Skills"],["memory","◉","Memory"],["voice","◖","Voice"]];
+const items=[["research","⌕","Research"],["files","▧","Files"],["connectors","⌁","Connectors"],["skills","✧","Skills"],["memory","◉","Memory"],["voice","◖","Voice"],["settings","⚙","Settings"]];
 items.forEach(([id,ico,label])=>{const b=document.createElement("button");b.dataset.view=id;b.textContent=ico+"  "+label;nav.append(b);});
 const $=s=>document.querySelector(s);
+function applyTheme(theme){document.documentElement.dataset.theme=theme==="system"?"":theme;}
+applyTheme(localStorage.getItem("ws-setting-theme")||"system");
 function box(view){panel.hidden=false;$("#welcome").hidden=true;$("#conversation").hidden=true;$(".composer-wrap").hidden=true;$(".mobile-note").hidden=true;$("#studioPanel").hidden=true;panel.replaceChildren();const w=document.createElement("div");w.className="ws-inner";panel.append(w);const h=document.createElement("h2");h.textContent=items.find(x=>x[0]===view)?.[2]||view;w.append(h);return w;}
 function note(w,t){const p=document.createElement("p");p.textContent=t;w.append(p);}
 function button(w,t,fn){const b=document.createElement("button");b.textContent=t;b.onclick=fn;w.append(b);return b;}
@@ -16,6 +18,25 @@ if(view==="connectors"){note(w,"GitHub can connect through a server-side token. 
 if(view==="skills"){note(w,"Save reusable prompt workflows in this browser. They can be copied into a chat.");const n=field(w,"Skill name"),d=document.createElement("textarea");d.className="ws-editor";d.placeholder="Describe what this skill should do";w.append(d);const list=document.createElement("div");w.append(list);let data=JSON.parse(localStorage.getItem("ws-skills")||"[]");function draw(){list.replaceChildren();data.forEach((s,i)=>{const row=document.createElement("div");row.className="ws-reminder";const label=document.createElement("span");label.textContent=s.name;const use=button(row,"Use",()=>{show("chats");$("#prompt").value=s.prompt;$("#prompt").focus();});const del=button(row,"Delete",()=>{data.splice(i,1);localStorage.setItem("ws-skills",JSON.stringify(data));draw();});row.append(label,use,del);list.append(row);});}button(w,"Save skill",()=>{if(n.value.trim()&&d.value.trim()){data.push({name:n.value.trim(),prompt:d.value.trim()});localStorage.setItem("ws-skills",JSON.stringify(data));n.value="";d.value="";draw();}});draw();}
 if(view==="memory"){note(w,"Browser-local memory notes. These notes are not automatically injected into AI chats yet.");const area=document.createElement("textarea");area.className="ws-editor";area.placeholder="Add preferences or project notes";area.value=localStorage.getItem("ws-memory")||"";w.append(area);button(w,"Save memory notes",()=>{localStorage.setItem("ws-memory",area.value);alert("Saved on this browser.");});}
 if(view==="voice"){note(w,"Voice input uses your browser's speech recognition support. It may require microphone permission and internet.");button(w,"Start voice typing",()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){alert("Speech recognition is not supported in this browser. Try Chrome.");return;}const rec=new SR();rec.lang="te-IN";rec.interimResults=false;rec.onresult=e=>{$("#prompt").value+=($("#prompt").value?" ":"")+e.results[0][0].transcript;};rec.onerror=e=>alert("Voice error: "+e.error);rec.start();});button(w,"Read latest AI reply aloud",()=>{const nodes=document.querySelectorAll(".message.assistant .content");const last=nodes[nodes.length-1];if(!last||!window.speechSynthesis){alert("No reply available or speech synthesis unsupported.");return;}speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(last.textContent));});}
+
+if(view==="settings"){
+ note(w,"Your preferences are saved in this browser on this device.");
+ const get=(k,d)=>localStorage.getItem("ws-setting-"+k)||d;
+ const save=(k,v)=>localStorage.setItem("ws-setting-"+k,v);
+ function setting(label,control){const row=document.createElement("label");row.className="ws-setting-row";const title=document.createElement("span");title.textContent=label;row.append(title,control);w.append(row);return control;}
+ function selectSetting(label,key,options,def){const s=document.createElement("select");options.forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;s.append(o);});s.value=get(key,def);s.addEventListener("change",()=>save(key,s.value));return setting(label,s);}
+ selectSetting("Language","language",[["auto","Auto detect"],["en","English"],["te","Telugu"],["hi","Hindi"]],"auto");
+ selectSetting("Default response length","length",[["concise","Concise"],["balanced","Balanced"],["detailed","Detailed"]],"balanced");
+ selectSetting("Appearance","theme",[["system","System default"],["light","Light"],["dark","Dark"]],"system").addEventListener("change",e=>applyTheme(e.target.value));
+ const custom=document.createElement("textarea");custom.className="ws-editor";custom.placeholder="Tell the AI how you want it to respond (optional)";custom.value=get("instructions","");w.append(custom);
+ button(w,"Save custom instructions",()=>{save("instructions",custom.value);alert("Settings saved on this device.");});
+ const voice=document.createElement("input");voice.type="checkbox";voice.checked=get("voice","off")==="on";voice.addEventListener("change",()=>save("voice",voice.checked?"on":"off"));setting("Enable voice replies",voice);
+ const enter=document.createElement("input");enter.type="checkbox";enter.checked=get("enter","off")==="on";enter.addEventListener("change",()=>save("enter",enter.checked?"on":"off"));setting("Enter key sends message",enter);
+ button(w,"Export my chats (JSON)",()=>{const raw=localStorage.getItem("ai-workspace-projects-v1")||"[]";const blob=new Blob([raw],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="rakesh-ai-chats.json";a.click();URL.revokeObjectURL(url);});
+ button(w,"Clear saved settings",()=>{if(confirm("Reset preferences on this device?")){Object.keys(localStorage).filter(k=>k.startsWith("ws-setting-")).forEach(k=>localStorage.removeItem(k));show("settings");}});
+ button(w,"Clear all local workspace data",()=>{if(confirm("Delete chats, projects, skills and memory saved in this browser? This cannot be undone.")){["ai-workspace-projects-v1","ws-skills","ws-memory"].forEach(k=>localStorage.removeItem(k));Object.keys(localStorage).filter(k=>k.startsWith("ws-setting-")).forEach(k=>localStorage.removeItem(k));location.reload();}});
+}
+
 }
 nav.addEventListener("click",e=>{const b=e.target.closest("button[data-view]");if(!b)return;show(b.dataset.view);if(innerWidth<=700)document.querySelector(".sidebar").classList.remove("mobile-open");});
 })();
