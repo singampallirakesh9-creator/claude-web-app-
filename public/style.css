@@ -31,3 +31,8 @@
 .history-row .history-item{flex:1;min-width:0}
 .history-delete{flex:0 0 34px;width:34px;height:34px;border:0;border-radius:7px;background:transparent;color:#8a5145;font-size:22px;line-height:1;cursor:pointer;touch-action:manipulation}
 .history-delete:hover{background:#f3e5e1;color:#a83220}
+
+.history-menu{display:flex!important;align-items:center!important;justify-content:center!important;gap:5px!important;width:auto!important;min-width:92px!important;padding:0 10px!important;font-size:14px!important;font-weight:600!important}
+.history-dots{font-size:25px;line-height:1}
+.history-label{font-size:13px}
+@media(max-width:700px){.history-menu{min-width:82px!important;gap:3px!important;padding:0 7px!important}}
