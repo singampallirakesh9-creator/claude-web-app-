@@ -7,6 +7,7 @@
   <title>AI Chat</title>
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/workspace.css">
+  <style>.studio-production-link{display:inline-flex;align-items:center;justify-content:center;padding:9px 13px;border-radius:9px;background:#d6a94f;color:#17191d;text-decoration:none;font-weight:700;font-size:13px;white-space:nowrap}.studio-production-link:active{transform:translateY(1px)}@media(max-width:700px){.studio-production-link{width:100%}}</style>
   <link rel="stylesheet" href="/feature-hub.css">
   <link rel="stylesheet" href="/workspace.css">
 </head>
@@ -33,10 +34,10 @@
       </header>
       <section id="studioPanel" class="studio-panel" hidden>
         <div class="studio-heading"><div><h2>3D Explainer Studio</h2><p>Bhogapuram Airport · cinematic 3D explainer preview</p></div><button id="closeStudio" type="button" class="studio-close">✕</button></div>
-        <div class="studio-toolbar"><input id="sceneTitle" value="Bhogapuram Airport 3D Explainer" aria-label="Scene title"><button id="resetCamera" type="button">Restart scenes</button><button id="playScene" type="button">Pause animation</button><button id="recordVideo" type="button">Record 3D video</button></div>
+        <div class="studio-toolbar"><input id="sceneTitle" value="Bhogapuram Airport 3D Explainer" aria-label="Scene title"><button id="resetCamera" type="button">Restart scenes</button><button id="playScene" type="button">Pause animation</button><button id="recordVideo" type="button">Record preview (WebM)</button><a class="studio-production-link" href="https://github.com/singampallirakesh9-creator/claude-web-app-/actions/workflows/render-bhogapuram.yml" target="_blank" rel="noopener">Render production MP4 ↗</a></div>
         <div id="cityViewport" class="city-viewport"><div class="studio-loading">Building airport scene…</div></div>
         <div class="studio-caption"><strong id="sceneLabel">BHOGAPURAM AIRPORT · 3D PREVIEW</strong><span>5 animated camera shots · 9:16</span></div>
-        <div class="studio-note">Procedural 3D preview with terminal, control tower, runway, aircraft, service vehicles and moving camera shots. Browser recording exports WebM; this is a prototype, not a finished photorealistic MP4.</div>
+        <div class="studio-note">Browser preview is only a layout prototype. For the Blender MP4 render, tap “Render production MP4”; GitHub Actions renders on its cloud runner and provides the MP4 + .blend as downloadable artifacts.</div>
       </section>
       <section id="welcome" class="welcome">
         <div class="welcome-symbol">✳</div>
