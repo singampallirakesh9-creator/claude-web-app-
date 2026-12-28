@@ -6,7 +6,7 @@ const PORT = process.env.PORT || 3000;
 // FreeLLMAPI speaks the Anthropic Messages API.
 // Keep the unified gateway key in Render Environment Variables only.
 const API_KEY = process.env.FREELLMAPI_API_KEY || process.env.ANTHROPIC_API_KEY;
-const BASE_URL = (process.env.FREELLMAPI_BASE_URL || "https://freellmapi-5snx.onrender.com").replace(/\\/$/, "");
+const BASE_URL = (process.env.FREELLMAPI_BASE_URL || "https://freellmapi-5snx.onrender.com").replace(/[/]+$/, "");
 const MODEL = process.env.FREELLMAPI_MODEL || "haiku";
 
 app.use(express.json({ limit: "1mb" }));
