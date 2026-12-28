@@ -1,121 +1,88 @@
-const form = document.getElementById("chatForm");
-const promptInput = document.getElementById("prompt");
-const conversation = document.getElementById("conversation");
-const welcome = document.getElementById("welcome");
-const sendButton = document.getElementById("send");
-const statusText = document.getElementById("status");
-const newChatButton = document.getElementById("newChat");
-const mobileMenu = document.getElementById("mobileMenu");
-
+const form = document.querySelector("#chatForm");
+const input = document.querySelector("#prompt");
+const send = document.querySelector("#send");
+const conversation = document.querySelector("#conversation");
+const welcome = document.querySelector("#welcome");
+const statusEl = document.querySelector("#status");
 let messages = [];
 let busy = false;
 
-async function checkConnection() {
+async function checkHealth() {
   try {
-    const response = await fetch("/api/health");
-    if (!response.ok) throw new Error("Offline");
-    statusText.textContent = "Connected";
+    const r = await fetch("/api/health");
+    const data = await r.json();
+    statusEl.textContent = data.keyConfigured ? `Connected · ${data.model}` : "API key needed in server settings";
   } catch {
-    statusText.textContent = "Connection unavailable";
+    statusEl.textContent = "Connection unavailable";
   }
 }
+checkHealth();
 
-function addMessage(role, text) {
-  const message = document.createElement("div");
-  message.style.cssText = `
-    padding: 16px;
-    margin: 12px 0;
-    border-radius: 12px;
-    background: ${role === "user" ? "#eeeae4" : "#ffffff"};
-    line-height: 1.7;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-  `;
-
-  const label = document.createElement("strong");
-  label.textContent = role === "user" ? "You" : "AI Assistant";
-
-  const content = document.createElement("div");
-  content.textContent = text;
-  content.style.marginTop = "8px";
-
-  message.append(label, content);
-  conversation.appendChild(message);
-  message.scrollIntoView({ behavior: "smooth", block: "end" });
-
-  return content;
+function addMessage(role, content) {
+  welcome.style.display = "none";
+  const row = document.createElement("div");
+  row.className = `message ${role}`;
+  const icon = document.createElement("div");
+  icon.className = "role";
+  icon.textContent = role === "user" ? "You" : "✳";
+  const body = document.createElement("div");
+  body.className = "content";
+  body.textContent = content;
+  row.append(icon, body);
+  conversation.append(row);
+  conversation.scrollTop = conversation.scrollHeight;
+  return body;
 }
 
-async function sendMessage(text) {
-  if (busy || !text.trim()) return;
-
+async function submitMessage(text) {
+  if (!text.trim() || busy) return;
+  messages.push({ role: "user", content: text.trim() });
+  addMessage("user", text.trim());
+  input.value = "";
+  input.style.height = "auto";
   busy = true;
-  welcome.style.display = "none";
-  promptInput.value = "";
-  sendButton.disabled = true;
-
-  messages.push({ role: "user", content: text });
-  addMessage("user", text);
-
-  const replyElement = addMessage("assistant", "Thinking...");
-
+  send.disabled = true;
+  const answerNode = addMessage("assistant", "Thinking…");
   try {
     const response = await fetch("/api/chat", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
+      headers: { "content-type": "application/json" },
       body: JSON.stringify({ messages })
     });
-
     const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(data.error || "Request failed");
-    }
-
-    const reply =
-      data.reply ||
-      data.message ||
-      data.content?.map(item => item.text || "").join("") ||
-      "No response received.";
-
-    replyElement.textContent = reply;
-    messages.push({ role: "assistant", content: reply });
-    statusText.textContent = "Connected";
-
-  } catch (error) {
-    replyElement.textContent = "Error: " + error.message;
+    if (!response.ok) throw new Error(data.error || "Request failed");
+    const answer = data.answer || "(No text response)";
+    answerNode.textContent = answer;
+    messages.push({ role: "assistant", content: answer });
+    statusEl.textContent = `Connected · ${data.model || "AI"}`;
+  } catch (err) {
+    answerNode.textContent = `Error: ${err.message}`;
     messages.pop();
-    statusText.textContent = "Connection error";
   } finally {
     busy = false;
-    sendButton.disabled = false;
-    promptInput.focus();
+    send.disabled = false;
+    input.focus();
+    conversation.scrollTop = conversation.scrollHeight;
   }
 }
 
-form.addEventListener("submit", event => {
-  event.preventDefault();
-  sendMessage(promptInput.value);
+form.addEventListener("submit", (e) => {
+  e.preventDefault();
+  submitMessage(input.value);
 });
-
-document.querySelectorAll(".suggestion").forEach(button => {
-  button.addEventListener("click", () => {
-    sendMessage(button.dataset.prompt);
-  });
+input.addEventListener("input", () => {
+  input.style.height = "auto";
+  input.style.height = `${Math.min(input.scrollHeight, 180)}px`;
 });
-
-newChatButton.addEventListener("click", () => {
+document.querySelectorAll(".suggestion").forEach((button) => {
+  button.addEventListener("click", () => submitMessage(button.dataset.prompt));
+});
+document.querySelector("#newChat").addEventListener("click", () => {
   messages = [];
-  conversation.innerHTML = "";
+  conversation.replaceChildren();
   welcome.style.display = "";
-  promptInput.value = "";
-  statusText.textContent = "New conversation";
+  input.focus();
 });
-
-mobileMenu.addEventListener("click", () => {
+document.querySelector("#mobileMenu").addEventListener("click", () => {
   document.querySelector(".sidebar").classList.toggle("mobile-open");
 });
-
-checkConnection();
