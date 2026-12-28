@@ -6,7 +6,12 @@ for d in bpy.data.materials: bpy.data.materials.remove(d)
 scene=bpy.context.scene
 scene.render.engine="BLENDER_EEVEE_NEXT"
 scene.eevee.taa_render_samples=32
-scene.render.resolution_x=720; scene.render.resolution_y=1280; scene.render.resolution_percentage=100
+quality=os.environ.get("RENDER_QUALITY", "preview").lower()
+if quality == "full":
+ scene.render.resolution_x=1080; scene.render.resolution_y=1920
+else:
+ scene.render.resolution_x=720; scene.render.resolution_y=1280
+scene.render.resolution_percentage=100
 scene.render.fps=24; scene.frame_start=1; scene.frame_end=720
 scene.world.color=(0.12,0.16,0.2)
 scene.view_settings.view_transform="AgX"
