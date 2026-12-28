@@ -26,8 +26,15 @@
       <header class="topbar">
         <button id="mobileMenu" class="mobile-menu" aria-label="Menu">☰</button>
         <div class="model-name">AI Assistant <span class="chevron">⌄</span></div>
-        <div class="status" id="status">Checking connection…</div>
+        <button id="openStudio" class="studio-open" type="button">✦ 3D Studio</button><div class="status" id="status">Checking connection…</div>
       </header>
+      <section id="studioPanel" class="studio-panel" hidden>
+        <div class="studio-heading"><div><h2>3D Explainer Studio</h2><p>Build a moving 3D city scene in your browser.</p></div><button id="closeStudio" type="button" class="studio-close">✕</button></div>
+        <div class="studio-toolbar"><input id="sceneTitle" value="Vizag City 3D Preview" aria-label="Scene title"><button id="resetCamera" type="button">Reset view</button><button id="playScene" type="button">Pause animation</button></div>
+        <div id="cityViewport" class="city-viewport"><div class="studio-loading">Loading 3D city…</div></div>
+        <div class="studio-caption"><strong id="sceneLabel">VIZAG CITY · 3D PREVIEW</strong><span>Drag to rotate · Scroll to zoom</span></div>
+        <div class="studio-note">Preview stage: animated roads, buildings and traffic. Realistic character assets, Telugu scene scripting and MP4 export are the next build stages.</div>
+      </section>
       <section id="welcome" class="welcome">
         <div class="welcome-symbol">✳</div>
         <h1>What can I help you with?</h1>
@@ -60,6 +67,6 @@
       <div class="mobile-note">Your API key stays on the server.</div>
     </main>
   </div>
-  <script src="/app.js"></script>
+  <script src="/app.js"></script>\n  <script type="module" src="/studio.js"></script>
 </body>
 </html>
