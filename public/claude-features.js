@@ -1,7 +1,7 @@
 (() => {
 const nav=document.querySelector(".ws-nav"), panel=document.querySelector("#workspacePanel"), main=document.querySelector(".main");
 if(!nav||!panel)return;
-const items=[["research","⌕","Research"],["files","▧","Files"],["connectors","⌁","Connectors"],["skills","✧","Skills"],["memory","◉","Memory"],["voice","◖","Voice"],["settings","⚙","Settings"]];
+const items=[["research","⌕","Research"],["files","▧","Files"],["connectors","⌁","Connectors"],["skills","✧","Skills"],["memory","◉","Memory"],["voice","◖","Voice"]];
 items.forEach(([id,ico,label])=>{const b=document.createElement("button");b.dataset.view=id;b.textContent=ico+"  "+label;nav.append(b);});
 const $=s=>document.querySelector(s);
 function applyTheme(theme){document.documentElement.dataset.theme=theme==="system"?"":theme;}
@@ -19,24 +19,36 @@ if(view==="skills"){note(w,"Save reusable prompt workflows in this browser. They
 if(view==="memory"){note(w,"Browser-local memory notes. These notes are not automatically injected into AI chats yet.");const area=document.createElement("textarea");area.className="ws-editor";area.placeholder="Add preferences or project notes";area.value=localStorage.getItem("ws-memory")||"";w.append(area);button(w,"Save memory notes",()=>{localStorage.setItem("ws-memory",area.value);alert("Saved on this browser.");});}
 if(view==="voice"){note(w,"Voice input uses your browser's speech recognition support. It may require microphone permission and internet.");button(w,"Start voice typing",()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){alert("Speech recognition is not supported in this browser. Try Chrome.");return;}const rec=new SR();rec.lang="te-IN";rec.interimResults=false;rec.onresult=e=>{$("#prompt").value+=($("#prompt").value?" ":"")+e.results[0][0].transcript;};rec.onerror=e=>alert("Voice error: "+e.error);rec.start();});button(w,"Read latest AI reply aloud",()=>{const nodes=document.querySelectorAll(".message.assistant .content");const last=nodes[nodes.length-1];if(!last||!window.speechSynthesis){alert("No reply available or speech synthesis unsupported.");return;}speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(last.textContent));});}
 
-if(view==="settings"){
- note(w,"Your preferences are saved in this browser on this device.");
- const get=(k,d)=>localStorage.getItem("ws-setting-"+k)||d;
- const save=(k,v)=>localStorage.setItem("ws-setting-"+k,v);
- function setting(label,control){const row=document.createElement("label");row.className="ws-setting-row";const title=document.createElement("span");title.textContent=label;row.append(title,control);w.append(row);return control;}
- function selectSetting(label,key,options,def){const s=document.createElement("select");options.forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;s.append(o);});s.value=get(key,def);s.addEventListener("change",()=>save(key,s.value));return setting(label,s);}
- selectSetting("Language","language",[["auto","Auto detect"],["en","English"],["te","Telugu"],["hi","Hindi"]],"auto");
- selectSetting("Default response length","length",[["concise","Concise"],["balanced","Balanced"],["detailed","Detailed"]],"balanced");
- selectSetting("Appearance","theme",[["system","System default"],["light","Light"],["dark","Dark"]],"system").addEventListener("change",e=>applyTheme(e.target.value));
- const custom=document.createElement("textarea");custom.className="ws-editor";custom.placeholder="Tell the AI how you want it to respond (optional)";custom.value=get("instructions","");w.append(custom);
- button(w,"Save custom instructions",()=>{save("instructions",custom.value);alert("Settings saved on this device.");});
- const voice=document.createElement("input");voice.type="checkbox";voice.checked=get("voice","off")==="on";voice.addEventListener("change",()=>save("voice",voice.checked?"on":"off"));setting("Enable voice replies",voice);
- const enter=document.createElement("input");enter.type="checkbox";enter.checked=get("enter","off")==="on";enter.addEventListener("change",()=>save("enter",enter.checked?"on":"off"));setting("Enter key sends message",enter);
- button(w,"Export my chats (JSON)",()=>{const raw=localStorage.getItem("ai-workspace-projects-v1")||"[]";const blob=new Blob([raw],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="rakesh-ai-chats.json";a.click();URL.revokeObjectURL(url);});
- button(w,"Clear saved settings",()=>{if(confirm("Reset preferences on this device?")){Object.keys(localStorage).filter(k=>k.startsWith("ws-setting-")).forEach(k=>localStorage.removeItem(k));show("settings");}});
- button(w,"Clear all local workspace data",()=>{if(confirm("Delete chats, projects, skills and memory saved in this browser? This cannot be undone.")){["ai-workspace-projects-v1","ws-skills","ws-memory"].forEach(k=>localStorage.removeItem(k));Object.keys(localStorage).filter(k=>k.startsWith("ws-setting-")).forEach(k=>localStorage.removeItem(k));location.reload();}});
-}
 
 }
+
+const settingsBtn=document.createElement("button");settingsBtn.type="button";settingsBtn.id="openSettings";settingsBtn.className="settings-sidebar-button";settingsBtn.textContent="⚙  Settings";document.querySelector(".sidebar-bottom").before(settingsBtn);
+const settingsSections=[["general","General"],["appearance","Appearance"],["personalization","Personalization"],["voice","Voice"],["notifications","Notifications"],["privacy","Privacy & Data"],["chat","Chat Settings"],["about","About"]];
+function settingsPage(section="general"){
+ nav.querySelectorAll("button").forEach(b=>b.classList.remove("active"));
+ panel.hidden=false;$("#welcome").hidden=true;$("#conversation").hidden=true;$(".composer-wrap").hidden=true;$(".mobile-note").hidden=true;$("#studioPanel").hidden=true;panel.replaceChildren();
+ const shell=document.createElement("div");shell.className="settings-layout";panel.append(shell);
+ const side=document.createElement("aside");side.className="settings-nav";shell.append(side);
+ const heading=document.createElement("h2");heading.textContent="Settings";side.append(heading);
+ const content=document.createElement("section");content.className="settings-content";shell.append(content);
+ const get=(k,d)=>localStorage.getItem("ws-setting-"+k)||d, save=(k,v)=>localStorage.setItem("ws-setting-"+k,v);
+ function control(label,el,help){const row=document.createElement("label");row.className="settings-row";const copy=document.createElement("span");copy.className="settings-copy";const strong=document.createElement("b");strong.textContent=label;copy.append(strong);if(help){const small=document.createElement("small");small.textContent=help;copy.append(small);}row.append(copy,el);content.append(row);return el;}
+ function select(label,key,opts,def,help){const s=document.createElement("select");opts.forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;s.append(o)});s.value=get(key,def);s.onchange=()=>{save(key,s.value);if(key==="theme")applyTheme(s.value)};return control(label,s,help);}
+ function toggle(label,key,help){const i=document.createElement("input");i.type="checkbox";i.checked=get(key,"off")==="on";i.onchange=()=>save(key,i.checked?"on":"off");return control(label,i,help);}
+ function area(label,key,placeholder){const a=document.createElement("textarea");a.value=get(key,"");a.placeholder=placeholder;a.onchange=()=>save(key,a.value);control(label,a);return a;}
+ function action(label,fn){const b=document.createElement("button");b.className="settings-action";b.textContent=label;b.onclick=fn;content.append(b);}
+ settingsSections.forEach(([id,name])=>{const b=document.createElement("button");b.textContent=name;b.className=id===section?"selected":"";b.onclick=()=>settingsPage(id);side.append(b)});
+ const title=document.createElement("h3");title.textContent=settingsSections.find(x=>x[0]===section)[1];content.append(title);
+ if(section==="general"){select("Language","language",[["auto","Auto detect"],["en","English"],["te","Telugu"],["hi","Hindi"]],"auto","Preferred language for the workspace.");select("Default response length","length",[["concise","Concise"],["balanced","Balanced"],["detailed","Detailed"]],"balanced");}
+ if(section==="appearance"){select("Theme","theme",[["system","System default"],["light","Light"],["dark","Dark"]],"system","Choose light or dark appearance.");}
+ if(section==="personalization"){const a=area("Custom instructions","instructions","How should the assistant respond?");action("Save instructions",()=>{save("instructions",a.value);alert("Saved on this device.")});}
+ if(section==="voice"){toggle("Enable voice replies","voice","Read assistant responses aloud when supported.");note(content,"Voice typing is available from the Voice feature in the Features menu.");}
+ if(section==="notifications"){toggle("Reminder notifications","notifications","Browser notifications require permission and this page to remain available.");action("Request notification permission",async()=>{if(!("Notification"in window)){alert("Notifications are not supported.");return;}const p=await Notification.requestPermission();alert("Notification permission: "+p);});}
+ if(section==="privacy"){note(content,"Your chats, projects, skills and preferences are stored in this browser, not a cloud account.");action("Export chats (JSON)",()=>{const blob=new Blob([localStorage.getItem("ai-workspace-projects-v1")||"[]"],{type:"application/json"});const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download="rakesh-ai-chats.json";a.click();URL.revokeObjectURL(u)});action("Clear saved settings",()=>{if(confirm("Reset preferences on this device?")){Object.keys(localStorage).filter(k=>k.startsWith("ws-setting-")).forEach(k=>localStorage.removeItem(k));settingsPage("privacy")}});action("Clear all local workspace data",()=>{if(confirm("Delete chats, projects, skills and memory from this browser? This cannot be undone.")){["ai-workspace-projects-v1","ws-skills","ws-memory"].forEach(k=>localStorage.removeItem(k));Object.keys(localStorage).filter(k=>k.startsWith("ws-setting-")).forEach(k=>localStorage.removeItem(k));location.reload()}});}
+ if(section==="chat"){toggle("Enter key sends message","enter","Use Enter to send; turn off to keep Enter for a new line.");}
+ if(section==="about"){note(content,"Rakesh AI Workspace");note(content,"A personal AI workspace. Some features are browser-local prototypes; integrations and cloud sync may not be available.");}
+}
+settingsBtn.addEventListener("click",()=>{settingsPage();if(innerWidth<=700)document.querySelector(".sidebar").classList.remove("mobile-open")});
+
 nav.addEventListener("click",e=>{const b=e.target.closest("button[data-view]");if(!b)return;show(b.dataset.view);if(innerWidth<=700)document.querySelector(".sidebar").classList.remove("mobile-open");});
 })();
