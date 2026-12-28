@@ -2,6 +2,9 @@ const form = document.querySelector("#chatForm");
 const input = document.querySelector("#prompt");
 const send = document.querySelector("#send");
 const fileInput = document.querySelector("#fileInput");
+const photoInput = document.querySelector("#photoInput");
+const videoInput = document.querySelector("#videoInput");
+const attachMenu = document.querySelector("#attachMenu");
 const attachFile = document.querySelector("#attachFile");
 const selectedFile = document.querySelector("#selectedFile");
 let selectedUpload = null;
@@ -233,13 +236,19 @@ async function submitMessage(text) {
 }
 
 
-attachFile.addEventListener("click", () => fileInput.click());
-fileInput.addEventListener("change", () => {
+attachFile.addEventListener("click", () => { attachMenu.hidden = !attachMenu.hidden; });
+document.querySelector("#choosePhoto").addEventListener("click", () => { attachMenu.hidden = true; photoInput.click(); });
+document.querySelector("#chooseVideo").addEventListener("click", () => { attachMenu.hidden = true; videoInput.click(); });
+document.querySelector("#chooseFile").addEventListener("click", () => { attachMenu.hidden = true; fileInput.click(); });
+function setSelectedUpload(file) {
   selectedUpload = fileInput.files?.[0] || null;
   selectedFile.hidden = !selectedUpload;
   selectedFile.textContent = selectedUpload ? `📎 ${selectedUpload.name} · ${(selectedUpload.size / 1024 / 1024).toFixed(2)} MB  ×` : "";
-  selectedFile.onclick = () => { selectedUpload = null; fileInput.value = ""; selectedFile.hidden = true; };
-});
+  selectedFile.onclick = () => { selectedUpload = null; fileInput.value = ""; photoInput.value = ""; videoInput.value = ""; selectedFile.hidden = true; };
+}
+fileInput.addEventListener("change", () => setSelectedUpload(fileInput.files?.[0] || null));
+photoInput.addEventListener("change", () => setSelectedUpload(photoInput.files?.[0] || null));
+videoInput.addEventListener("change", () => setSelectedUpload(videoInput.files?.[0] || null));
 async function analyzeSelectedFile(question) {
   const file = selectedUpload;
   if (!file) return;
