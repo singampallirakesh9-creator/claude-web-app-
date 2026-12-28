@@ -23,6 +23,7 @@ app.get("/api/connectors/status", (_req, res) => {
   res.json({
     github: { label: "GitHub", configured: Boolean(GITHUB_TOKEN) },
     google: { label: "Google Drive", configured: false },
+    gmail: { label: "Gmail", configured: false },
     notion: { label: "Notion", configured: false },
     slack: { label: "Slack", configured: false }
   });
