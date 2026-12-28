@@ -210,13 +210,16 @@ async function submitMessage(text) {
   send.disabled = true;
   const answerNode = addMessage("assistant", "Thinking…");
   try {
-    const create3D = /\\b(3d|three.?d|scene|animation|animated|explainer video|video create|render|cinematic)\\b/i.test(text.trim());
+    const create3D = /\b(3d|three.?d|scene|animation|animated|explainer video|video create|render|cinematic)\b/i.test(text.trim());
     const response = await fetch(create3D ? "/api/3d-plan" : "/api/chat", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(create3D ? { topic: text.trim() } : { messages })
     });
-    const data = await response.json();
+    const responseText = await response.text();
+    let data;
+    try { data = JSON.parse(responseText); }
+    catch { throw new Error("Server returned a web page instead of API JSON (HTTP " + response.status + "). Render deployment may still be starting; refresh and try again."); }
     if (!response.ok) throw new Error(data.error || "Request failed");
     let answer = data.answer || "(No text response)";
     if (create3D && data.plan) {
