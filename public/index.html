@@ -12,6 +12,15 @@
   <link rel="stylesheet" href="/workspace.css">
 </head>
 <body>
+  <section id="loginGate" class="login-gate" hidden>
+    <div class="login-card">
+      <div class="login-mark">✳</div><h1>Welcome to AI Workspace</h1>
+      <p>Sign in with your Google account to continue.</p>
+      <div id="googleButton"></div>
+      <p id="loginMessage" class="login-message">Loading secure sign-in…</p>
+    </div>
+  </section>
+
   <div class="app">
     <aside class="sidebar">
       <div class="brand"><span class="brand-mark">✳</span><span>AI Workspace</span></div>
@@ -21,9 +30,10 @@
       <div id="chatHistoryList" class="chat-history-list sidebar-history-list"></div>
       <div class="side-label">YOUR PROJECTS</div>
       <div id="projectList" class="project-list"></div>
-      <div class="sidebar-bottom">
-        <div class="avatar">A</div>
-        <div><strong>Personal workspace</strong><small>Anthropic API</small></div>
+      <div class="sidebar-bottom" id="accountPanel">
+        <div class="avatar" id="accountAvatar">A</div>
+        <div class="account-copy"><strong id="accountName">Personal workspace</strong><small id="accountEmail">Google account</small></div>
+        <button id="logoutButton" class="logout-button" type="button">Log out</button>
       </div>
     </aside>
     <main class="main">
@@ -76,5 +86,7 @@
   <script src="/workspace.js"></script>
   <script src="/claude-features.js"></script>
   <script src="/feature-hub.js"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script src="/auth.js"></script>
 </body>
 </html>
