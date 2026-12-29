@@ -14,6 +14,32 @@ const PORT = process.env.PORT || 3000;
 const API_KEY = process.env.FREELLMAPI_API_KEY || process.env.ANTHROPIC_API_KEY;
 const BASE_URL = (process.env.FREELLMAPI_BASE_URL || "https://freellmapi-5snx.onrender.com").replace(/[/]+$/, "");
 const MODEL = process.env.FREELLMAPI_MODEL || "haiku";
+const UPSTREAM_TIMEOUT_MS = 120000;
+const UPSTREAM_RETRIES = 2;
+
+// Retry temporary gateway/network failures. Do not retry ordinary 4xx errors.
+async function fetchFreeLLMAPI(url, options) {
+  let lastError;
+  for (let attempt = 0; attempt <= UPSTREAM_RETRIES; attempt += 1) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT_MS);
+    try {
+      const response = await fetch(url, { ...options, signal: controller.signal });
+      clearTimeout(timeout);
+      if (![502, 503, 504].includes(response.status) || attempt === UPSTREAM_RETRIES) return response;
+      await response.body?.cancel().catch(() => {});
+      await new Promise(resolve => setTimeout(resolve, 1500 * (attempt + 1)));
+    } catch (error) {
+      clearTimeout(timeout);
+      lastError = error;
+      if (attempt === UPSTREAM_RETRIES) break;
+      await new Promise(resolve => setTimeout(resolve, 1500 * (attempt + 1)));
+    }
+  }
+  throw new Error(lastError?.name === "AbortError"
+    ? "FreeLLMAPI timed out after retries. Its service may be sleeping or unavailable."
+    : (lastError?.message || "FreeLLMAPI is temporarily unavailable after retries."));
+}
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 12 * 1024 * 1024 } });
 
 app.set("trust proxy", 1);
@@ -182,7 +208,7 @@ app.post("/api/chat", async (req, res) => {
     const memory = String(req.body?.memory || "").trim().slice(0, 5000);
     if (memory && safeMessages.length) safeMessages[safeMessages.length - 1].content = "Saved workspace context (use only when relevant):\n" + memory + "\n\nCurrent request:\n" + safeMessages[safeMessages.length - 1].content;
 
-    const upstream = await fetch(`${BASE_URL}/v1/messages`, {
+    const upstream = await fetchFreeLLMAPI(`${BASE_URL}/v1/messages`, {
       method: "POST",
       headers: {
         "content-type": "application/json",
@@ -239,7 +265,7 @@ app.post("/api/analyze-file", upload.single("file"), async (req, res) => {
     extracted = extracted.trim().slice(0, 50000);
     if (!extracted) return res.status(422).json({ error: "No readable text found. Scanned/image-only PDFs are not supported yet." });
     const question = String(req.body?.prompt || "Summarize this document and list its key points.");
-    const upstream = await fetch(`${BASE_URL}/v1/messages`, {
+    const upstream = await fetchFreeLLMAPI(`${BASE_URL}/v1/messages`, {
       method: "POST",
       headers: { "content-type": "application/json", "x-api-key": API_KEY, "anthropic-version": "2023-06-01" },
       body: JSON.stringify({
@@ -271,7 +297,7 @@ app.post("/api/analyze-media", async (req, res) => {
       content.push({ type: "image", source: { type: "base64", media_type: match[1], data: match[2] } });
     }
     content.push({ type: "text", text: `Analyze this uploaded ${frames.length > 1 ? "video (sampled frames)" : "image"}: ${String(filename || "media").slice(0, 160)}\nUser request: ${String(prompt || "Describe what is shown in detail.").slice(0, 2000)}\nFor video, describe the visible sequence and note that only selected frames were analyzed.` });
-    const upstream = await fetch(`${BASE_URL}/v1/messages`, {
+    const upstream = await fetchFreeLLMAPI(`${BASE_URL}/v1/messages`, {
       method: "POST",
       headers: { "content-type": "application/json", "x-api-key": API_KEY, "anthropic-version": "2023-06-01" },
       body: JSON.stringify({ model: MODEL, max_tokens: 2048, messages: [{ role: "user", content }] })
@@ -292,7 +318,7 @@ app.post("/api/3d-plan", async (req, res) => {
     if (!API_KEY) return res.status(503).json({ error: "Gateway key is not configured." });
     const topic = String(req.body?.topic || "").trim().slice(0, 3000);
     if (!topic) return res.status(400).json({ error: "Enter a topic for the 3D scene." });
-    const upstream = await fetch(`${BASE_URL}/v1/messages`, {
+    const upstream = await fetchFreeLLMAPI(`${BASE_URL}/v1/messages`, {
       method: "POST",
       headers: { "content-type": "application/json", "x-api-key": API_KEY, "anthropic-version": "2023-06-01" },
       body: JSON.stringify({
@@ -328,7 +354,7 @@ Make the scenes visually distinct and directly relevant to the requested topic. 
     };
     if (!plan || !Array.isArray(plan.scenes) || !plan.scenes.length || hasPlaceholders(plan) || plan.scenes.some(scene => !scene.name || !scene.environment || !scene.action || !scene.camera)) {
       const repairPrompt = "Create a complete, specific 5-scene 3D explainer plan for this exact topic: " + topic + ". Return ONLY valid JSON with keys title, topicType, visualStyle, scenes, voiceover, aspectRatio. Each scene needs a real name, durationSeconds number, environment, objects array, characters array, action, camera, onScreenText. Use concrete details, NEVER placeholders, NEVER ellipses, NEVER repeat the schema. Every scene must match the requested topic. For Bhogapuram Airport use airport-specific terminal, runway, aircraft, passengers, control tower and access roads, not generic city scenes. aspectRatio must be 9:16.";
-      const repair = await fetch(`${BASE_URL}/v1/messages`, {
+      const repair = await fetchFreeLLMAPI(`${BASE_URL}/v1/messages`, {
         method: "POST",
         headers: { "content-type": "application/json", "x-api-key": API_KEY, "anthropic-version": "2023-06-01" },
         body: JSON.stringify({ model: MODEL, max_tokens: 3000, messages: [{ role: "user", content: repairPrompt }] })
