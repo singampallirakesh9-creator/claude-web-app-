@@ -13,7 +13,7 @@ const PORT = process.env.PORT || 3000;
 // Keep the unified gateway key in Render Environment Variables only.
 const API_KEY = process.env.FREELLMAPI_API_KEY || process.env.ANTHROPIC_API_KEY;
 const BASE_URL = (process.env.FREELLMAPI_BASE_URL || "https://freellmapi-5snx.onrender.com").replace(/[/]+$/, "");
-const MODEL = process.env.FREELLMAPI_MODEL || "haiku";
+const MODEL = process.env.FREELLMAPI_MODEL || "auto";
 const UPSTREAM_TIMEOUT_MS = 120000;
 const UPSTREAM_RETRIES = 2;
 
