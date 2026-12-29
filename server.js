@@ -3,6 +3,8 @@ import multer from "multer";
 import pdf from "pdf-parse";
 import mammoth from "mammoth";
 import xlsx from "xlsx";
+import { OAuth2Client } from "google-auth-library";
+import { createHmac, timingSafeEqual } from "node:crypto";
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -56,6 +58,65 @@ app.use("/api", (req, res, next) => {
 });
 
 app.use(express.json({ limit: "12mb" }));
+
+// Google sign-in: Google Identity Services ID token verified server-side.
+const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || "";
+const SESSION_SECRET = process.env.SESSION_SECRET || "";
+const googleClient = new OAuth2Client(GOOGLE_CLIENT_ID);
+const SESSION_COOKIE = "aiw_session";
+const sign = value => createHmac("sha256", SESSION_SECRET).update(value).digest("base64url");
+function readSession(req) {
+  try {
+    const raw = String(req.headers.cookie || "").split(";").map(v => v.trim()).find(v => v.startsWith(SESSION_COOKIE + "="))?.slice(SESSION_COOKIE.length + 1);
+    if (!raw || !SESSION_SECRET) return null;
+    const [payload, signature] = raw.split(".");
+    if (!payload || !signature) return null;
+    const expected = sign(payload);
+    const a = Buffer.from(signature), b = Buffer.from(expected);
+    if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
+    const session = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+    if (!session.exp || session.exp < Date.now()) return null;
+    return session;
+  } catch { return null; }
+}
+const cookieOptions = "Path=/; HttpOnly; Secure; SameSite=Lax";
+app.get("/api/auth-config", (_req, res) => res.json({ googleClientId: GOOGLE_CLIENT_ID, configured: Boolean(GOOGLE_CLIENT_ID && SESSION_SECRET) }));
+app.get("/api/me", (req, res) => {
+  const user = readSession(req);
+  res.json({ authenticated: Boolean(user), user: user ? { name: user.name, email: user.email, picture: user.picture } : null, configured: Boolean(GOOGLE_CLIENT_ID && SESSION_SECRET) });
+});
+app.post("/auth/google", async (req, res) => {
+  try {
+    if (!GOOGLE_CLIENT_ID || !SESSION_SECRET) return res.status(503).json({ error: "Google login is not configured yet. Add GOOGLE_CLIENT_ID and SESSION_SECRET in Render." });
+    const origin = req.headers.origin;
+    if (origin && origin !== `https://${req.headers.host}`) return res.status(403).json({ error: "Invalid sign-in origin." });
+    const credential = String(req.body?.credential || "");
+    if (!credential) return res.status(400).json({ error: "Google credential is missing." });
+    const ticket = await googleClient.verifyIdToken({ idToken: credential, audience: GOOGLE_CLIENT_ID });
+    const p = ticket.getPayload();
+    if (!p?.sub || !p.email || !p.email_verified) return res.status(401).json({ error: "Use a verified Google account." });
+    const session = { sub: p.sub, email: p.email, name: p.name || p.email, picture: p.picture || "", exp: Date.now() + 7 * 24 * 60 * 60 * 1000 };
+    const payload = Buffer.from(JSON.stringify(session)).toString("base64url");
+    res.setHeader("Set-Cookie", `${SESSION_COOKIE}=${payload}.${sign(payload)}; ${cookieOptions}; Max-Age=604800`);
+    res.json({ ok: true, user: { name: session.name, email: session.email, picture: session.picture } });
+  } catch {
+    res.status(401).json({ error: "Google sign-in failed. Please try again." });
+  }
+});
+app.post("/auth/logout", (_req, res) => {
+  res.setHeader("Set-Cookie", `${SESSION_COOKIE}=; ${cookieOptions}; Max-Age=0`);
+  res.json({ ok: true });
+});
+
+// All workspace APIs require a valid Google session. Health and login bootstrap stay public.
+app.use("/api", (req, res, next) => {
+  if (["/auth-config", "/me", "/health"].includes(req.path)) return next();
+  const user = readSession(req);
+  if (!user) return res.status(401).json({ error: "Please sign in with Google to use AI Workspace.", code: "AUTH_REQUIRED" });
+  req.user = user;
+  next();
+});
+
 app.use(express.static("public"));
 
 const GITHUB_TOKEN = process.env.GITHUB_TOKEN;
