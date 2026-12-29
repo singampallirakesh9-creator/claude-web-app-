@@ -14,6 +14,47 @@ const BASE_URL = (process.env.FREELLMAPI_BASE_URL || "https://freellmapi-5snx.on
 const MODEL = process.env.FREELLMAPI_MODEL || "haiku";
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 12 * 1024 * 1024 } });
 
+app.set("trust proxy", 1);
+
+// Basic public-workspace protection: security headers + per-IP API quotas.
+// This in-memory limiter resets on service restart/redeploy; it is not a substitute
+// for account login or a persistent billing/usage system.
+app.use((req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  next();
+});
+
+const apiBuckets = new Map();
+const API_WINDOW_MS = 10 * 60 * 1000;
+const API_MAX_REQUESTS = 30;
+app.use("/api", (req, res, next) => {
+  const now = Date.now();
+  const ip = String(req.ip || req.socket.remoteAddress || "unknown").slice(0, 100);
+  let bucket = apiBuckets.get(ip);
+  if (!bucket || now - bucket.startedAt >= API_WINDOW_MS) {
+    bucket = { startedAt: now, count: 0 };
+    apiBuckets.set(ip, bucket);
+  }
+  bucket.count += 1;
+  res.setHeader("X-RateLimit-Limit", String(API_MAX_REQUESTS));
+  res.setHeader("X-RateLimit-Remaining", String(Math.max(0, API_MAX_REQUESTS - bucket.count)));
+  if (bucket.count > API_MAX_REQUESTS) {
+    const retrySeconds = Math.max(1, Math.ceil((bucket.startedAt + API_WINDOW_MS - now) / 1000));
+    res.setHeader("Retry-After", String(retrySeconds));
+    return res.status(429).json({ error: "Too many requests from this network. Please wait a few minutes and try again." });
+  }
+  // Keep the map bounded and discard expired client entries.
+  if (apiBuckets.size > 5000) {
+    for (const [key, value] of apiBuckets) {
+      if (now - value.startedAt >= API_WINDOW_MS) apiBuckets.delete(key);
+    }
+  }
+  next();
+});
+
 app.use(express.json({ limit: "12mb" }));
 app.use(express.static("public"));
 
