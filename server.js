@@ -108,14 +108,8 @@ app.post("/auth/logout", (_req, res) => {
   res.json({ ok: true });
 });
 
-// All workspace APIs require a valid Google session. Health and login bootstrap stay public.
-app.use("/api", (req, res, next) => {
-  if (["/auth-config", "/me", "/health"].includes(req.path)) return next();
-  const user = readSession(req);
-  if (!user) return res.status(401).json({ error: "Please sign in with Google to use AI Workspace.", code: "AUTH_REQUIRED" });
-  req.user = user;
-  next();
-});
+// Temporary public mode: workspace APIs are accessible without Google sign-in.
+// Keep the per-IP API rate limit above enabled.
 
 app.use(express.static("public"));
 
