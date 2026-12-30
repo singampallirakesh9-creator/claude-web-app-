@@ -14,8 +14,8 @@ const PORT = process.env.PORT || 3000;
 const API_KEY = process.env.FREELLMAPI_API_KEY || process.env.ANTHROPIC_API_KEY;
 const BASE_URL = (process.env.FREELLMAPI_BASE_URL || "https://freellmapi-5snx.onrender.com").replace(/[/]+$/, "");
 const MODEL = process.env.FREELLMAPI_MODEL || "auto";
-const UPSTREAM_TIMEOUT_MS = 120000;
-const UPSTREAM_RETRIES = 2;
+const UPSTREAM_TIMEOUT_MS = 90000;
+const UPSTREAM_RETRIES = 3; // four total attempts
 
 // Retry temporary gateway/network failures. Do not retry ordinary 4xx errors.
 async function fetchFreeLLMAPI(url, options) {
@@ -26,9 +26,13 @@ async function fetchFreeLLMAPI(url, options) {
     try {
       const response = await fetch(url, { ...options, signal: controller.signal });
       clearTimeout(timeout);
-      if (![502, 503, 504].includes(response.status) || attempt === UPSTREAM_RETRIES) return response;
+      if (![429, 500, 502, 503, 504].includes(response.status) || attempt === UPSTREAM_RETRIES) return response;
+      const retryAfter = Number(response.headers.get("retry-after"));
       await response.body?.cancel().catch(() => {});
-      await new Promise(resolve => setTimeout(resolve, 1500 * (attempt + 1)));
+      const delay = Number.isFinite(retryAfter) && retryAfter > 0
+        ? Math.min(retryAfter * 1000, 15000)
+        : Math.min(2000 * (2 ** attempt), 12000);
+      await new Promise(resolve => setTimeout(resolve, delay));
     } catch (error) {
       clearTimeout(timeout);
       lastError = error;
@@ -224,8 +228,11 @@ app.post("/api/chat", async (req, res) => {
 
     const data = await upstream.json().catch(() => ({}));
     if (!upstream.ok) {
-      return res.status(upstream.status).json({
-        error: data?.error?.message || data?.message || `FreeLLMAPI returned ${upstream.status}`
+      const temporary = [429, 500, 502, 503, 504].includes(upstream.status);
+      return res.status(temporary ? 503 : upstream.status).json({
+        error: temporary
+          ? "FreeLLMAPI is temporarily unavailable or rate-limited. Automatic retries finished; please wait a minute and try again."
+          : (data?.error?.message || data?.message || `FreeLLMAPI returned ${upstream.status}`)
       });
     }
 
