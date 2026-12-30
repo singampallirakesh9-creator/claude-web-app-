@@ -1,0 +1,14 @@
+name: Render keepalive
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping workspace health endpoint
+        run: |
+          curl --fail --silent --show-error --max-time 90 https://claude-web-app-opgv.onrender.com/api/health
