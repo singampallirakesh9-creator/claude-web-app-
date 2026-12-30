@@ -281,7 +281,14 @@ app.post("/api/analyze-file", upload.single("file"), async (req, res) => {
       })
     });
     const data = await upstream.json().catch(() => ({}));
-    if (!upstream.ok) return res.status(upstream.status).json({ error: data?.error?.message || data?.message || `FreeLLMAPI returned ${upstream.status}` });
+    if (!upstream.ok) {
+      const temporary = [429, 500, 502, 503, 504].includes(upstream.status);
+      return res.status(temporary ? 503 : upstream.status).json({
+        error: temporary
+          ? "FreeLLMAPI is temporarily unavailable or rate-limited. Automatic retries finished; please wait a minute and try again."
+          : (data?.error?.message || data?.message || `FreeLLMAPI returned ${upstream.status}`)
+      });
+    }
     const answer = (data.content || []).filter(item => item.type === "text").map(item => item.text).join("\n");
     res.json({ answer, filename: name, model: data.model || MODEL });
   } catch (error) {
@@ -310,7 +317,14 @@ app.post("/api/analyze-media", async (req, res) => {
       body: JSON.stringify({ model: MODEL, max_tokens: 2048, messages: [{ role: "user", content }] })
     });
     const data = await upstream.json().catch(() => ({}));
-    if (!upstream.ok) return res.status(upstream.status).json({ error: data?.error?.message || data?.message || `FreeLLMAPI returned ${upstream.status}` });
+    if (!upstream.ok) {
+      const temporary = [429, 500, 502, 503, 504].includes(upstream.status);
+      return res.status(temporary ? 503 : upstream.status).json({
+        error: temporary
+          ? "FreeLLMAPI is temporarily unavailable or rate-limited. Automatic retries finished; please wait a minute and try again."
+          : (data?.error?.message || data?.message || `FreeLLMAPI returned ${upstream.status}`)
+      });
+    }
     const answer = (data.content || []).filter(item => item.type === "text").map(item => item.text).join("\n");
     res.json({ answer, filename, model: data.model || MODEL });
   } catch (error) {
@@ -342,7 +356,14 @@ Make the scenes visually distinct and directly relevant to the requested topic. 
       })
     });
     const data = await upstream.json().catch(() => ({}));
-    if (!upstream.ok) return res.status(upstream.status).json({ error: data?.error?.message || data?.message || `FreeLLMAPI returned ${upstream.status}` });
+    if (!upstream.ok) {
+      const temporary = [429, 500, 502, 503, 504].includes(upstream.status);
+      return res.status(temporary ? 503 : upstream.status).json({
+        error: temporary
+          ? "FreeLLMAPI is temporarily unavailable or rate-limited. Automatic retries finished; please wait a minute and try again."
+          : (data?.error?.message || data?.message || `FreeLLMAPI returned ${upstream.status}`)
+      });
+    }
     const raw = (data.content || []).filter(item => item.type === "text").map(item => item.text).join("\n").trim();
     const cleaned = raw.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim();
     let plan;
